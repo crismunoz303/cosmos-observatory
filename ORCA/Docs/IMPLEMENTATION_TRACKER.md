@@ -27,3 +27,9 @@ Legend: Planned / In progress / Implemented in source / Built / Automated test p
 
 ## Verification rules
 A successful compile is not a device test. A visible screen is not a working subsystem. A GGUF header check is not proof a model can load. A proposal approval is not deployment approval. A status is Verified only when its specified test passes and evidence/date are recorded. Untested capabilities remain Limited or Unknown.
+
+| ORCA-AI-001 | Quality-first model portfolio: one cloud flagship, one local flagship, specialists only on evidence | Decision approved; architecture in progress | Model admission requires quality, reliability, latency, memory, thermal, and task-specific evidence. |
+| ORCA-AI-002 | OpenAI-compatible cloud chat inference with configurable endpoint/model and Keychain credential | Implemented in source; CI and provider/device test pending | Configure HTTPS endpoint, exact model ID, API key; explicitly enable cloud permission; send a prompt in Online/Hybrid mode; verify real provider response and error handling. |
+| ORCA-AI-003 | Cloud data-transmission consent and offline isolation | Implemented in source; device test pending | With permission off or Offline mode, confirm no HTTP request occurs. With permission on and Online/Hybrid, confirm request uses configured endpoint/model. |
+| ORCA-AI-004 | llama.cpp local flagship runtime and real GGUF inference | Planned / integration next | Import compatible GGUF, load one active model, generate a response on iPhone 16 Pro, unload safely, measure memory/thermal/latency. Header inspection alone is insufficient. |
+| ORCA-AI-005 | Model quality evaluation and admission gate | Planned | Maintain repeatable reasoning, coding, factuality, instruction-following, and task-specific tests; record model/version, prompt set, score, latency, memory, and device conditions. |

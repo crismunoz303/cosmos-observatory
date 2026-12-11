@@ -24,6 +24,7 @@ struct ORCARootView: View {
                 models.tag(3).tabItem { Label("Models", systemImage: "cpu") }
                 control.tag(4).tabItem { Label("Control", systemImage: "slider.horizontal.3") }
                 ORCAOperationsCenterView().tag(5).tabItem { Label("Evolve", systemImage: "arrow.trianglehead.2.clockwise.rotate.90") }
+                ORCAIntelligenceSettingsView().tag(6).tabItem { Label("Intelligence", systemImage: "brain") }
             }
             .tint(ORCAStyle.red)
         }
@@ -104,9 +105,11 @@ struct ORCARootView: View {
     }
 
     private func submitMessage() {
-        guard !state.message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-        state.sendMessage()
+        let text = state.message.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        state.message = ""
         messageFieldFocused = false
+        Task { await state.sendToORCA(text) }
     }
 
     private var eye: some View {

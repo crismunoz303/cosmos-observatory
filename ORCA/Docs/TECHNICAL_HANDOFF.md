@@ -47,3 +47,13 @@ Last updated: 2026-12-11
 
 ## Known limitations
 No connected local inference yet; no autonomous source editing or self-deployment; no complete permission enforcement, encrypted memory/credential vault, multi-agent runtime, vision/voice pipeline, USB direct inference, or full diagnostics workbench. iOS background execution and signing boundaries remain.
+
+
+## v0.5.0 quality-first intelligence implementation
+- Product decision: one premium cloud flagship and one carefully selected local flagship; specialists only when evaluation demonstrates a measurable advantage.
+- `ORCAIntelligence.swift` adds an OpenAI-compatible HTTPS chat-completions client, user-configurable endpoint/model, Keychain credential storage, explicit cloud-processing permission, Online/Hybrid routing, and an Offline no-network path.
+- The Intelligence tab is the provider configuration and consent surface. No API key is hard-coded or uploaded by the build.
+- Cloud inference is real only after the user configures a valid provider endpoint/model/key and enables cloud processing. CI cannot verify the user's provider account or model entitlement.
+- The local runtime is not yet connected. Imported GGUF files remain imported assets, not usable models. Next step is a pinned llama.cpp runtime integration, followed by on-device generation and quality/thermal evaluation.
+- The cloud client currently uses non-streaming chat completions. Streaming, cancellation, richer multimodal routing, and independent model benchmarks remain follow-up work.
+- v0.5.0 release acceptance: CI compile/package; install on iPhone 16 Pro; verify settings persistence and Keychain behavior; test valid/invalid provider credentials; confirm Offline/permission-off sends no request; confirm Online/Hybrid produces a real provider response; retain keyboard dismissal.

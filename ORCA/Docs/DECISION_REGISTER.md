@@ -28,3 +28,12 @@ Last updated: 2026-12-11
 - Exact iOSGods signing/provisioning/entitlement constraints for the eventual IPA.
 
 No open item authorizes reducing the confirmed project scope.
+
+
+## 2026-12-11 — Quality-first model strategy
+- Decision: ORCA uses one premium cloud flagship route and one carefully selected local flagship route. Model count is not a quality metric.
+- Cloud model identity remains user-configurable so ORCA can use the strongest model the user's approved provider account actually exposes.
+- Local model selection is limited to one active model and must be benchmarked on the iPhone 16 Pro for answer quality, memory footprint, latency, thermal behavior, and reliability.
+- Specialist models are admitted only when task-specific evaluations show a meaningful advantage over the primary model.
+- No automatic model downloads, credential transmission, or cloud conversation transmission without explicit user configuration/permission.
+- No model is described as top-tier, loaded, or verified without reproducible evidence.
