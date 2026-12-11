@@ -1,4 +1,5 @@
 import Foundation
+import Combine
 
 enum ORCAMode: String, CaseIterable, Identifiable {
     case offline = "Offline"
