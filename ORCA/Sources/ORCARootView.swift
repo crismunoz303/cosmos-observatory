@@ -29,6 +29,9 @@ struct ORCARootView: View {
             .tint(ORCAStyle.red)
         }
         .preferredColorScheme(.dark)
+        .task {
+            await ORCALocalInference.shared.restoreLastModelIfAvailable()
+        }
     }
 
     private var home: some View {

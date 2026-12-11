@@ -65,6 +65,8 @@ struct ORCAGGUFHeader {
 
 @MainActor
 final class ORCAModelLibrary: ObservableObject {
+    static let shared = ORCAModelLibrary()
+
     @Published private(set) var models: [ORCAModelAsset] = []
     @Published var lastImportMessage = "Choose a GGUF file to inspect and import."
 
@@ -158,7 +160,7 @@ final class ORCAModelLibrary: ObservableObject {
 }
 
 struct ORCAModelCenterView: View {
-    @StateObject private var library = ORCAModelLibrary()
+    @StateObject private var library = ORCAModelLibrary.shared
     @StateObject private var runtime = ORCALocalInference.shared
     @StateObject private var downloader = ORCAModelDownloadManager()
     @State private var runtimeMessage = ""

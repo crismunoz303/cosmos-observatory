@@ -2,6 +2,10 @@ import Foundation
 import SwiftUI
 import LlamaSwift
 
+private enum ORCALocalRuntimePreferences {
+    static let rememberedModelPath = "orca.local.rememberedModelPath"
+}
+
 enum ORCALocalRuntimeError: LocalizedError {
     case alreadyLoaded, notLoaded, modelLoadFailed, contextCreateFailed
     case promptTooLong, tokenizationFailed, decodeFailed, emptyOutput
@@ -174,6 +178,7 @@ final class ORCALocalInference: ObservableObject {
             try await engine.load(url.path)
             isLoaded = true
             loadedModelName = url.deletingPathExtension().lastPathComponent
+            UserDefaults.standard.set(url.path, forKey: ORCALocalRuntimePreferences.rememberedModelPath)
             status = "Model loaded. Run the prompt test to verify generation."
         } catch {
             status = "Load failed: \(error.localizedDescription)"
@@ -185,7 +190,26 @@ final class ORCALocalInference: ObservableObject {
         await engine.unload()
         isLoaded = false
         loadedModelName = nil
+        UserDefaults.standard.removeObject(forKey: ORCALocalRuntimePreferences.rememberedModelPath)
         status = "Model unloaded."
+    }
+
+    func restoreLastModelIfAvailable() async {
+        guard !isLoaded else { return }
+        guard let path = UserDefaults.standard.string(forKey: ORCALocalRuntimePreferences.rememberedModelPath),
+              !path.isEmpty else { return }
+        guard FileManager.default.fileExists(atPath: path) else {
+            status = "Previously selected model is unavailable. Re-import it or load it from Files."
+            UserDefaults.standard.removeObject(forKey: ORCALocalRuntimePreferences.rememberedModelPath)
+            return
+        }
+        status = "Restoring previously selected model…"
+        do {
+            try await loadModel(at: URL(fileURLWithPath: path))
+            status = "Previous model restored and ready."
+        } catch {
+            status = "Automatic restoration failed: " + error.localizedDescription
+        }
     }
 
     func generate(_ prompt: String, maxTokens: Int = 128) async throws -> String {
