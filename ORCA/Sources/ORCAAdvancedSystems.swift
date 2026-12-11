@@ -35,6 +35,21 @@ struct ORCAModelAsset: Identifiable, Codable {
         importedAt = Date()
         runtimeStatus = "Imported; inference not yet verified"
     }
+
+    init(id: UUID, name: String, filename: String, localPath: String, byteCount: Int64,
+         ggufVersion: UInt32, tensorCount: UInt64, metadataCount: UInt64,
+         importedAt: Date, runtimeStatus: String) {
+        self.id = id
+        self.name = name
+        self.filename = filename
+        self.localPath = localPath
+        self.byteCount = byteCount
+        self.ggufVersion = ggufVersion
+        self.tensorCount = tensorCount
+        self.metadataCount = metadataCount
+        self.importedAt = importedAt
+        self.runtimeStatus = runtimeStatus
+    }
 }
 
 struct ORCAGGUFHeader {
@@ -152,7 +167,7 @@ final class ORCAModelLibrary: ObservableObject {
         do {
             try FileManager.default.removeItem(at: model.fileURL)
             models.removeAll { $0.id == model.id }
-            save()
+            try save()
             lastImportMessage = "Model removed from ORCA's private library."
         } catch {
             lastImportMessage = "Could not remove model: \(error.localizedDescription)"
