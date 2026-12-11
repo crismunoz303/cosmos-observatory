@@ -1,5 +1,5 @@
 # ORCA Decision Register
-Last updated: 2026-12-10
+Last updated: 2026-12-11
 
 | ID | Decision | Status | Rationale / constraint |
 |---|---|---|---|
@@ -18,7 +18,7 @@ Last updated: 2026-12-10
 | D-013 | Five signing opportunities per hour; batch meaningful releases | Confirmed | Unsigned CI builds do not require user signing. |
 | D-014 | Versioned, distinguishable IPA filenames; retain prior releases | Confirmed | Avoid ambiguity and unnecessary reinstalls. |
 | D-015 | Laptop and prior OpenClaw/Ollama setup are not current ORCA dependencies | Confirmed | iPhone-first scope. |
-| D-016 | Current keyboard-dismissal fix is confirmed working by user | Device-confirmed | Preserve behavior in future releases. |
+| D-016 | Current keyboard-dismissal fix is confirmed working by user | Device-confirmed | Preserve behavior in future releases. |\n| D-017 | ORCA includes a governed self-maintenance and evolution subsystem | Confirmed | ORCA may inspect, propose, develop, and test improvements; consequential development and deployment remain separate approval gates. It may not silently replace its signed executable. |\n| D-018 | Model library imports user-selected GGUF files into private app storage | Confirmed | Preserve original Files/USB source; inspect file header; no claim of runtime compatibility until actual load/inference succeeds. |\n| D-019 | Release milestone advanced to v0.3.0 | Confirmed | Distinguish this grouped model-library and self-maintenance foundation from prior v0.2.0 builds. |
 
 ## Open technical decisions
 - Which llama.cpp iOS integration and packaging approach best satisfies licensing, size, performance, and maintenance requirements.
