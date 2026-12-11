@@ -78,6 +78,15 @@ final class ORCAModelLibrary: ObservableObject {
 
     @discardableResult
     func importModel(from source: URL) -> Bool {
+        importModel(from: source, copySource: true)
+    }
+
+    @discardableResult
+    func importDownloadedModel(from source: URL) -> Bool {
+        importModel(from: source, copySource: false)
+    }
+
+    private func importModel(from source: URL, copySource: Bool) -> Bool {
         let accessing = source.startAccessingSecurityScopedResource()
         defer { if accessing { source.stopAccessingSecurityScopedResource() } }
         do {
@@ -91,7 +100,11 @@ final class ORCAModelLibrary: ObservableObject {
             try FileManager.default.createDirectory(at: modelsDirectory, withIntermediateDirectories: true)
             let safeName = source.lastPathComponent
             let destination = modelsDirectory.appendingPathComponent(UUID().uuidString + "-" + safeName)
-            try FileManager.default.copyItem(at: source, to: destination)
+            if copySource {
+                try FileManager.default.copyItem(at: source, to: destination)
+            } else {
+                try FileManager.default.moveItem(at: source, to: destination)
+            }
             let asset = ORCAModelAsset(
                 name: source.deletingPathExtension().lastPathComponent,
                 filename: safeName,
@@ -170,7 +183,7 @@ struct ORCAModelCenterView: View {
                                 .tint(Color(red: 0.82, green: 0.08, blue: 0.16))
                             HStack {
                                 Text(downloader.expectedBytes > 0 ? "\(Int(downloader.fractionCompleted * 100))%" : "Progress")
-                                    .font(.caption.weight(.semibold).monospacedDigit()
+                                    .font(.caption.weight(.semibold).monospacedDigit())
                                 Spacer()
                                 Text(downloader.progressLabel).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                             }
@@ -190,6 +203,12 @@ struct ORCAModelCenterView: View {
                                 } else if downloader.state.contains("Paused") || downloader.state.contains("interrupted") {
                                     Button("Resume") { downloader.resume() }.buttonStyle(.borderedProminent)
                                         .tint(Color(red: 0.82, green: 0.08, blue: 0.16))
+                                } else if downloader.state == "Cancelled" || downloader.state == "Download failed" {
+                                    Button("Start download again") {
+                                        guard let url = URL(string: "https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf") else { return }
+                                        downloader.start(url: url, filename: "Qwen3-4B-Q4_K_M.gguf")
+                                    }
+                                    .buttonStyle(.borderedProminent).tint(Color(red: 0.82, green: 0.08, blue: 0.16))
                                 }
                                 if downloader.isActive || downloader.state.contains("Paused") || downloader.state.contains("interrupted") {
                                     Button("Cancel", role: .destructive) { downloader.cancel() }.buttonStyle(.bordered)
@@ -292,9 +311,9 @@ struct ORCAModelCenterView: View {
             .navigationTitle("Model Manager")
             .onAppear {
                 downloader.onDownloadComplete = { fileURL in
-                    let imported = library.importModel(from: fileURL)
+                    let imported = library.importDownloadedModel(from: fileURL)
                     downloader.markImported(success: imported, message: library.lastImportMessage)
-                    try? FileManager.default.removeItem(at: fileURL)
+                    if !imported { try? FileManager.default.removeItem(at: fileURL) }
                 }
             }
             .fileImporter(isPresented: $importing, allowedContentTypes: [UTType(filenameExtension: "gguf") ?? .data], allowsMultipleSelection: true) { result in
