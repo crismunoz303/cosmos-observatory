@@ -56,4 +56,13 @@ No connected local inference yet; no autonomous source editing or self-deploymen
 - Cloud inference is real only after the user configures a valid provider endpoint/model/key and enables cloud processing. CI cannot verify the user's provider account or model entitlement.
 - The local runtime is not yet connected. Imported GGUF files remain imported assets, not usable models. Next step is a pinned llama.cpp runtime integration, followed by on-device generation and quality/thermal evaluation.
 - The cloud client currently uses non-streaming chat completions. Streaming, cancellation, richer multimodal routing, and independent model benchmarks remain follow-up work.
+
+## v0.7.0 / Build 037 — identity and free-first web research
+- Local and cloud system prompts now identify the assistant as ORCA, not the model publisher, and prohibit claims of tools/capabilities unless the app supplies verified results.
+- `ORCAWebSearch.swift` adds a Tavily basic-search adapter, a dedicated Keychain credential, source result decoding (title, URL, snippet, publication date), and a separate Web Search settings screen.
+- The chat accepts `/search <query>`; the app presents a per-query approval dialog before any network request. Cancel sends nothing. Offline mode blocks search. Only the approved query is sent; conversation history, memories, files, and images are excluded.
+- Basic search is configured at one credit per request. A local calendar-month counter stops at 900 credits, below Tavily's currently published 1,000-credit free allowance. The implementation has no paid endpoint, paid fallback, automatic upgrade, or billing route. Provider plan changes and account-side billing configuration remain external risks; verify the key is on the free Researcher plan.
+- Returned snippets and source URLs are shown in the conversation. If a local model is loaded, ORCA asks it to synthesize only the returned evidence and cite the exact supplied sources. If no local model is loaded, results remain visible without pretending a synthesis occurred.
+- The search adapter is currently Tavily-backed; provider replacement is an architectural requirement, not yet a second implemented adapter.
+- Build/device acceptance: configure a free key; test approval, cancellation, Offline block, usage counter, source rendering, local synthesis, and no-key behavior. CI compilation does not prove provider access or on-device network behavior.
 - v0.5.0 release acceptance: CI compile/package; install on iPhone 16 Pro; verify settings persistence and Keychain behavior; test valid/invalid provider credentials; confirm Offline/permission-off sends no request; confirm Online/Hybrid produces a real provider response; retain keyboard dismissal.
