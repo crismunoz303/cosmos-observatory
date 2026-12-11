@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 env:
-  ORCA_VERSION: "0.3.0"
+  ORCA_VERSION: "0.4.0"
 
 jobs:
   build:

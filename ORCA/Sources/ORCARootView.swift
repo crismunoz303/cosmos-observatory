@@ -120,43 +120,9 @@ struct ORCARootView: View {
         .padding(.top, 20)
     }
 
-    private var agents: some View {
-        page("Agent Workshop", subtitle: "Specialized agents and governance") {
-            panel {
-                Label("ORCA Core", systemImage: "brain.head.profile").font(.headline)
-                Text("Coordinator and decision authority. Agent collaboration, permissions, and independent verification are not yet connected in this build.")
-                    .font(.subheadline).foregroundStyle(ORCAStyle.muted)
-            }
-            panel {
-                ForEach(["Research", "Coding", "Security", "Testing", "Systems", "Strategy"], id: \.self) { name in
-                    HStack {
-                        Text(name)
-                        Spacer()
-                        Text("Not configured").font(.caption).foregroundStyle(ORCAStyle.muted)
-                    }
-                    if name != "Strategy" { Divider().overlay(Color.white.opacity(0.08)) }
-                }
-            }
-        }
-    }
+    private var agents: some View { ORCAAgentWorkshopView() }
 
-    private var tasks: some View {
-        page("Task Center", subtitle: "Persistent work, approvals and progress") {
-            ForEach(state.tasks) { task in
-                panel {
-                    Text(task.title).font(.headline)
-                    Text(task.detail).font(.subheadline).foregroundStyle(ORCAStyle.muted)
-                    Text(task.state.uppercased()).font(.caption2).foregroundStyle(ORCAStyle.red)
-                    Text("Created \(task.createdAt.formatted(date: .abbreviated, time: .shortened))")
-                        .font(.caption2).foregroundStyle(ORCAStyle.muted)
-                }
-            }
-            panel {
-                Text("Task records are now saved locally. Actual background execution and task scheduling are not yet connected.")
-                    .font(.caption).foregroundStyle(ORCAStyle.muted)
-            }
-        }
-    }
+    private var tasks: some View { ORCATaskCenterView() }
 
     private var models: some View { ORCAModelCenterView() }
 

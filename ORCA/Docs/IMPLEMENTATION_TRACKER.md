@@ -18,10 +18,10 @@ Legend: Planned / In progress / Implemented in source / Built / Automated test p
 | ORCA-PERM-001 | Scoped permission governance and audit foundation | Limited foundation implemented in source; build/device test pending | Operations Center displays per-capability approval boundaries and records governance actions; actual runtime permission enforcement remains planned. |
 | ORCA-STOR-001 | USB file access and transfer | Planned | Model picker supports user-selected file URLs; physical USB import, interruption recovery, and direct USB inference remain unverified. |
 | ORCA-SEC-001 | Encrypted memory and credential vault | Planned | Current file protection is not equivalent to a complete encrypted vault. |
-| ORCA-AGENT-001 | Governed multi-agent execution | Planned | No agent runtime connected. |
+| ORCA-AGENT-001 | Governed multi-agent execution | Limited configuration foundation implemented; execution planned | Six persistent agent profiles can be configured/disabled and capability scopes edited. No inference-backed agent runtime or tool execution is connected. |
 | ORCA-VISION-001 | Vision/document pipeline | Planned | No model inference pipeline connected. |
 | ORCA-VOICE-001 | Voice input/output | Planned | No end-to-end voice pipeline. |
-| ORCA-TASK-001 | Task execution and background scheduler | Planned | Task records are not task execution. |
+| ORCA-TASK-001 | Task Center lifecycle | Implemented in source; build/device test pending | Persistent task ledger supports create, start, awaiting approval, blocked, resume, complete, delete; manual transitions are explicitly not automated execution. A live device capability inspection action records probe evidence. Background scheduler/agent execution remain planned. |
 | ORCA-DIAG-001 | Developer & Diagnostics Center | Limited foundation implemented in source; build/device test pending | Operations Center entry point and governance audit are present; full system inspector, test runner, model lab, code workshop, and self-repair center remain planned. |
 | ORCA-REL-001 | Versioned release artifact and build provenance | Implemented in workflow | Versioned IPA naming and artifact retention are configured; record each actual run, artifact, digest, and archive verification. |
 

@@ -8,7 +8,7 @@ Last updated: 2026-12-11
 - Project generator: XcodeGen
 - CI: GitHub Actions on hosted macOS; unsigned IPA packaging
 - Deployment target: iOS 17.0
-- Release convention: ORCA-v0.3.0-BuildNNN.ipa; user signs with iOSGods.
+- Release convention: ORCA-v0.4.0-BuildNNN.ipa; user signs with iOSGods.
 - Preserve the five-signing-pushes-per-hour limit by batching meaningful updates.
 
 ## Previously verified baseline
@@ -28,7 +28,7 @@ Last updated: 2026-12-11
 - File import copies the selected model into app-private storage; it does not move or delete the original. Direct USB inference is not claimed.
 - Governance approval records permission to begin development only. It is not permission to deploy a new IPA. Native code replacement still requires a newly signed install under iOS rules.
 
-## Next development sequence
+## v0.4.0 workflow foundation in source (build/device verification pending)\n- `ORCAWorkflowSystems.swift` adds a persistent six-role agent profile registry with per-profile capability scope selections. Enabling a profile means configured only; it does not activate a tool-running agent.\n- The same file adds a separate persistent task ledger with task creation, status transitions (Queued, In progress, Awaiting approval, Blocked, Completed), result notes, and deletion.\n- First-device capability inspection can be explicitly run from Task Center; it records the number of probes reported Verified and clearly states that inference, USB direct inference, vision, and voice remain unverified.\n- Agent and task data use atomic JSON writes in Application Support with iOS file protection. This is not a replacement for the planned encrypted vault.\n- Root navigation now opens these functional workspaces instead of static agent/task placeholder lists.\n\n## Next development sequence
 1. Run CI; resolve all compile/package errors before issuing any IPA.
 2. Validate valid/invalid GGUF imports, persistence, deletion, and large-file storage behavior on iPhone 16 Pro.
 3. Integrate and pin a maintained llama.cpp iOS runtime package; perform actual model load and prompt generation on device.
