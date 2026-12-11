@@ -12,6 +12,8 @@ struct ORCARootView: View {
     @State private var selection = 0
     @State private var memoryDraft = ""
     @State private var memoryCategory: ORCAMemoryCategory = .project
+    @State private var pendingSearchQuery = ""
+    @State private var showSearchApproval = false
     @FocusState private var messageFieldFocused: Bool
 
     var body: some View {
@@ -25,10 +27,21 @@ struct ORCARootView: View {
                 control.tag(4).tabItem { Label("Control", systemImage: "slider.horizontal.3") }
                 ORCAOperationsCenterView().tag(5).tabItem { Label("Evolve", systemImage: "arrow.trianglehead.2.clockwise.rotate.90") }
                 ORCAIntelligenceSettingsView().tag(6).tabItem { Label("Intelligence", systemImage: "brain") }
+                ORCAWebSearchSettingsView().tag(7).tabItem { Label("Web Search", systemImage: "globe") }
             }
             .tint(ORCAStyle.red)
         }
         .preferredColorScheme(.dark)
+        .alert("Approve this web search?", isPresented: $showSearchApproval) {
+            Button("Cancel", role: .cancel) { pendingSearchQuery = "" }
+            Button("Search") {
+                let approvedQuery = pendingSearchQuery
+                pendingSearchQuery = ""
+                Task { await state.performWebSearch(approvedQuery) }
+            }
+        } message: {
+            Text("Only this exact query will be sent to Tavily. No conversation history, memories, files, or images will be transmitted.")
+        }
         .task {
             await ORCALocalInference.shared.restoreLastModelIfAvailable()
         }
@@ -112,6 +125,13 @@ struct ORCARootView: View {
         guard !text.isEmpty else { return }
         state.message = ""
         messageFieldFocused = false
+        if text.lowercased().hasPrefix("/search ") {
+            let query = String(text.dropFirst(8)).trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !query.isEmpty else { return }
+            pendingSearchQuery = query
+            showSearchApproval = true
+            return
+        }
         Task { await state.sendToORCA(text) }
     }
 
