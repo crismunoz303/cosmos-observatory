@@ -84,7 +84,7 @@ enum ORCAIntelligenceError: LocalizedError {
     }
 }
 
-private struct ORCAChatRequest: Encodable {
+struct ORCAChatRequest: Encodable {
     struct Message: Encodable {
         let role: String
         let content: String
