@@ -46,7 +46,8 @@ struct ORCARootView: View {
                             Spacer()
                             Text("LOCAL UI").font(.caption2).foregroundStyle(ORCAStyle.muted)
                         }
-                        ForEach(Array(state.conversation.enumerated()), id: \.offset) { _, item in
+                        ForEach(Array(state.conversation.enumerated()), id: \.offset) { entry in
+                            let item = entry.element
                             HStack {
                                 if item.1 { Spacer(minLength: 36) }
                                 Text(item.0)
