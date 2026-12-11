@@ -1,0 +1,79 @@
+name: ORCA unsigned iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - orca-ipa-build
+    paths:
+      - "ORCA/**"
+      - ".github/workflows/orca-unsigned-ipa.yml"
+
+permissions:
+  contents: read
+
+env:
+  ORCA_VERSION: "0.6.0"
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          XCODE_PATH="$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -n 1)"
+          if [ -z "$XCODE_PATH" ]; then XCODE_PATH="/Applications/Xcode.app"; fi
+          sudo xcode-select -s "$XCODE_PATH/Contents/Developer"
+          xcodebuild -version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: ORCA
+        run: xcodegen generate
+
+      - name: Build unsigned app
+        working-directory: ORCA
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project ORCA.xcodeproj \
+            -scheme ORCA \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            MARKETING_VERSION="$ORCA_VERSION" \
+            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package and verify IPA
+        id: package
+        working-directory: ORCA
+        run: |
+          set -euo pipefail
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/ORCA.app"
+          test -d "$APP_PATH"
+          BUILD_NUMBER="$(printf '%03d' "$GITHUB_RUN_NUMBER")"
+          IPA_NAME="ORCA-v${ORCA_VERSION}-Build${BUILD_NUMBER}.ipa"
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/ORCA.app
+          ditto -c -k --sequesterRsrc --keepParent Payload "$IPA_NAME"
+          unzip -t "$IPA_NAME"
+          unzip -l "$IPA_NAME" | grep 'Payload/ORCA.app/'
+          echo "ipa_name=$IPA_NAME" >> "$GITHUB_OUTPUT"
+          echo "artifact_name=ORCA-v${ORCA_VERSION}-Build${BUILD_NUMBER}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload versioned unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.package.outputs.artifact_name }}
+          path: ORCA/${{ steps.package.outputs.ipa_name }}
+          if-no-files-found: error
+          retention-days: 14
