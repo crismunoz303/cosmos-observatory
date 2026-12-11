@@ -10,6 +10,8 @@ private enum ORCAStyle {
 struct ORCARootView: View {
     @StateObject private var state = ORCAState()
     @State private var selection = 0
+    @State private var memoryDraft = ""
+    @State private var memoryCategory: ORCAMemoryCategory = .project
     @FocusState private var messageFieldFocused: Bool
 
     var body: some View {
@@ -30,71 +32,72 @@ struct ORCARootView: View {
     private var home: some View {
         NavigationStack {
             ScrollViewReader { scrollProxy in
-            ScrollView {
-                VStack(spacing: 18) {
-                    eye
-                    VStack(spacing: 5) {
-                        Text("ORCA").font(.system(size: 30, weight: .bold, design: .rounded)).tracking(5)
-                        Text("PERSONAL INTELLIGENCE SYSTEM").font(.caption2).tracking(2).foregroundStyle(ORCAStyle.muted)
-                    }
-                    HStack {
-                        statusPill("MODE: \(state.mode.rawValue.uppercased())")
-                        statusPill("CORE: INITIALIZING")
-                    }
-                    panel {
-                        HStack {
-                            Label("Conversation", systemImage: "bubble.left.and.bubble.right")
-                                .font(.headline)
-                            Spacer()
-                            Text("LOCAL UI").font(.caption2).foregroundStyle(ORCAStyle.muted)
+                ScrollView {
+                    VStack(spacing: 18) {
+                        eye
+                        VStack(spacing: 5) {
+                            Text("ORCA").font(.system(size: 30, weight: .bold, design: .rounded)).tracking(5)
+                            Text("PERSONAL INTELLIGENCE SYSTEM").font(.caption2).tracking(2).foregroundStyle(ORCAStyle.muted)
                         }
-                        ForEach(Array(state.conversation.enumerated()), id: \.offset) { entry in
-                            let item = entry.element
+                        HStack {
+                            statusPill("MODE: \(state.mode.rawValue.uppercased())")
+                            statusPill("CORE: FOUNDATION")
+                        }
+                        panel {
                             HStack {
-                                if item.1 { Spacer(minLength: 36) }
-                                Text(item.0)
-                                    .font(.subheadline)
+                                Label("Conversation", systemImage: "bubble.left.and.bubble.right").font(.headline)
+                                Spacer()
+                                Text("SAVED ON DEVICE").font(.caption2).foregroundStyle(ORCAStyle.muted)
+                            }
+                            ForEach(state.conversation) { item in
+                                HStack {
+                                    if item.isUser { Spacer(minLength: 36) }
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text(item.text).font(.subheadline)
+                                        Text(item.createdAt.formatted(date: .abbreviated, time: .shortened))
+                                            .font(.caption2).foregroundStyle(ORCAStyle.muted)
+                                    }
                                     .padding(12)
-                                    .background(item.1 ? ORCAStyle.red.opacity(0.22) : Color.white.opacity(0.07))
+                                    .background(item.isUser ? ORCAStyle.red.opacity(0.22) : Color.white.opacity(0.07))
                                     .clipShape(RoundedRectangle(cornerRadius: 14))
-                                if !item.1 { Spacer(minLength: 24) }
+                                    if !item.isUser { Spacer(minLength: 24) }
+                                }
+                                .id(item.id)
                             }
-                            .id(entry.offset)
-                        }
-                        HStack {
-                            TextField("Message ORCA…", text: $state.message, axis: .vertical)
-                                .textFieldStyle(.plain)
-                                .lineLimit(1...4)
-                                .focused($messageFieldFocused)
-                                .submitLabel(.send)
-                                .onSubmit { submitMessage() }
-                            Button(action: submitMessage) {
-                                Image(systemName: "arrow.up.circle.fill").font(.title).foregroundStyle(ORCAStyle.red)
+                            HStack {
+                                TextField("Message ORCA…", text: $state.message, axis: .vertical)
+                                    .textFieldStyle(.plain)
+                                    .lineLimit(1...4)
+                                    .focused($messageFieldFocused)
+                                    .submitLabel(.send)
+                                    .onSubmit { submitMessage() }
+                                Button(action: submitMessage) {
+                                    Image(systemName: "arrow.up.circle.fill").font(.title).foregroundStyle(ORCAStyle.red)
+                                }
+                                .accessibilityLabel("Send message")
                             }
-                            .accessibilityLabel("Send message")
+                            .padding(10)
+                            .background(Color.black.opacity(0.35))
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
                         }
-                        .padding(10)
-                        .background(Color.black.opacity(0.35))
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                        panel {
+                            Label("Active local model", systemImage: "cpu").font(.headline)
+                            Text(state.selectedModel).foregroundStyle(ORCAStyle.muted).font(.subheadline)
+                            Text("No model is loaded. ORCA will not claim local inference until a real runtime test succeeds.")
+                                .font(.caption).foregroundStyle(ORCAStyle.muted)
+                        }
                     }
-                    panel {
-                        Label("Active local model", systemImage: "cpu").font(.headline)
-                        Text(state.selectedModel).foregroundStyle(ORCAStyle.muted).font(.subheadline)
-                        Text("No model is loaded. ORCA will not claim local inference until a real runtime test succeeds.")
-                            .font(.caption).foregroundStyle(ORCAStyle.muted)
+                    .padding()
+                }
+                .background(ORCAStyle.background)
+                .scrollDismissesKeyboard(.interactively)
+                .onChange(of: state.conversation.count) { _, _ in
+                    guard let lastID = state.conversation.last?.id else { return }
+                    withAnimation(.easeOut(duration: 0.2)) {
+                        scrollProxy.scrollTo(lastID, anchor: .bottom)
                     }
                 }
-                .padding()
-            }
-            .background(ORCAStyle.background)
-            .scrollDismissesKeyboard(.interactively)
-            .onChange(of: state.conversation.count) { _, count in
-                guard count > 0 else { return }
-                withAnimation(.easeOut(duration: 0.2)) {
-                    scrollProxy.scrollTo(count - 1, anchor: .bottom)
-                }
-            }
-            .toolbar(.hidden, for: .navigationBar)
+                .toolbar(.hidden, for: .navigationBar)
             }
         }
     }
@@ -117,8 +120,7 @@ struct ORCARootView: View {
     }
 
     private var agents: some View {
-        page("Agent Workshop", subtitle: "Specialized agents and governance")
-        {
+        page("Agent Workshop", subtitle: "Specialized agents and governance") {
             panel {
                 Label("ORCA Core", systemImage: "brain.head.profile").font(.headline)
                 Text("Coordinator and decision authority. Agent collaboration, permissions, and independent verification are not yet connected in this build.")
@@ -144,10 +146,12 @@ struct ORCARootView: View {
                     Text(task.title).font(.headline)
                     Text(task.detail).font(.subheadline).foregroundStyle(ORCAStyle.muted)
                     Text(task.state.uppercased()).font(.caption2).foregroundStyle(ORCAStyle.red)
+                    Text("Created \(task.createdAt.formatted(date: .abbreviated, time: .shortened))")
+                        .font(.caption2).foregroundStyle(ORCAStyle.muted)
                 }
             }
             panel {
-                Text("Background execution is subject to iOS scheduling limits. Long-running tasks will require foreground execution or a separately approved external worker.")
+                Text("Task records are now saved locally. Actual background execution and task scheduling are not yet connected.")
                     .font(.caption).foregroundStyle(ORCAStyle.muted)
             }
         }
@@ -169,7 +173,7 @@ struct ORCARootView: View {
     }
 
     private var control: some View {
-        page("Control Center", subtitle: "System status, permissions and diagnostics") {
+        page("Control Center", subtitle: "Live device inspection, memory and diagnostics") {
             panel {
                 Text("Operating mode").font(.headline)
                 Picker("Operating mode", selection: $state.mode) {
@@ -177,22 +181,100 @@ struct ORCARootView: View {
                 }
                 .pickerStyle(.segmented)
             }
+
             panel {
-                Text("Capability verification").font(.headline)
-                capability("Device and OS", detail: "Device identity and OS version are available through iOS.", status: .supported)
-                capability("Local model runtime", detail: "No runtime load/inference test has been performed.", status: .unknown)
-                capability("USB model execution", detail: "Direct inference from external storage has not been tested.", status: .unknown)
-                capability("Vision and document pipeline", detail: "Not yet implemented or tested.", status: .unknown)
+                HStack {
+                    Text("Capability Inspector").font(.headline)
+                    Spacer()
+                    Button("Refresh") { state.refreshCapabilities() }
+                        .font(.subheadline.weight(.semibold)).foregroundStyle(ORCAStyle.red)
+                }
+                Text("Results below are read from this device when the inspector runs. Unknown means the capability has not been tested.")
+                    .font(.caption).foregroundStyle(ORCAStyle.muted)
+                ForEach(state.capabilities) { item in
+                    VStack(alignment: .leading, spacing: 5) {
+                        HStack {
+                            Text(item.name).font(.subheadline.weight(.medium))
+                            Spacer()
+                            Text(item.status.rawValue.uppercased())
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(statusColor(item.status))
+                        }
+                        Text(item.detail).font(.caption).foregroundStyle(ORCAStyle.muted)
+                        Text("Evidence: \(item.evidence)").font(.caption2).foregroundStyle(ORCAStyle.muted)
+                        Text("Checked: \(item.checkedAt.formatted(date: .abbreviated, time: .shortened))")
+                            .font(.caption2).foregroundStyle(ORCAStyle.muted)
+                    }
+                    .padding(.vertical, 7)
+                    if item.id != state.capabilities.last?.id { Divider().overlay(Color.white.opacity(0.08)) }
+                }
             }
+
+            panel {
+                Text("Memory Center").font(.headline)
+                Text("Six independent memory categories. Entries added here are stored locally on this iPhone; they are not automatically inferred from conversations.")
+                    .font(.caption).foregroundStyle(ORCAStyle.muted)
+                Picker("Category", selection: $memoryCategory) {
+                    ForEach(ORCAMemoryCategory.allCases) { category in
+                        Text(category.rawValue).tag(category)
+                    }
+                }
+                .pickerStyle(.menu)
+                TextField("Add a memory…", text: $memoryDraft, axis: .vertical)
+                    .lineLimit(2...4)
+                    .padding(10)
+                    .background(Color.black.opacity(0.3))
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                Button {
+                    state.addMemory(memoryDraft, category: memoryCategory)
+                    memoryDraft = ""
+                } label: {
+                    Label("Save memory", systemImage: "plus.circle.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(ORCAStyle.red)
+                }
+                .disabled(memoryDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                HStack {
+                    ForEach(ORCAMemoryCategory.allCases) { category in
+                        VStack(spacing: 3) {
+                            Text("\(state.memories.filter { $0.category == category }.count)")
+                                .font(.headline.monospacedDigit())
+                            Text(category.rawValue)
+                                .font(.system(size: 9)).foregroundStyle(ORCAStyle.muted).multilineTextAlignment(.center)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                }
+                if state.memories.isEmpty {
+                    Text("No memory entries yet.").font(.caption).foregroundStyle(ORCAStyle.muted)
+                } else {
+                    ForEach(state.memories) { memory in
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack {
+                                Text(memory.category.rawValue.uppercased())
+                                    .font(.caption2.weight(.semibold)).foregroundStyle(ORCAStyle.red)
+                                Spacer()
+                                Button(role: .destructive) {
+                                    state.deleteMemory(memory)
+                                } label: {
+                                    Image(systemName: "trash").font(.caption)
+                                }
+                                .accessibilityLabel("Delete memory")
+                            }
+                            Text(memory.text).font(.subheadline)
+                            Text("\(memory.provenance) • \(memory.createdAt.formatted(date: .abbreviated, time: .shortened))")
+                                .font(.caption2).foregroundStyle(ORCAStyle.muted)
+                        }
+                        .padding(.vertical, 6)
+                        Divider().overlay(Color.white.opacity(0.08))
+                    }
+                }
+            }
+
             panel {
                 Text("Security baseline").font(.headline)
-                Text("No Photos background scan. No automatic model downloads or deletions. External access and consequential actions must be explicitly authorized.")
-                    .font(.subheadline).foregroundStyle(ORCAStyle.muted)
-            }
-            panel {
-                Text("Build status").font(.headline)
-                Text("Initial native shell. This is not yet the complete ORCA specification; unimplemented capabilities are identified rather than represented as working.")
-                    .font(.subheadline).foregroundStyle(ORCAStyle.muted)
+                Text("Local state is stored in the app's Application Support directory with iOS file protection set to complete-until-first-authentication. A separate encrypted credential vault, Face ID gate, backups and permission audit system are not yet implemented.")
+                    .font(.caption).foregroundStyle(ORCAStyle.muted)
             }
         }
     }
@@ -227,15 +309,13 @@ struct ORCARootView: View {
             .foregroundStyle(ORCAStyle.muted)
     }
 
-    private func capability(_ title: String, detail: String, status: VerificationStatus) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                Text(title).font(.subheadline.weight(.medium))
-                Spacer()
-                Text(status.rawValue.uppercased()).font(.caption2).foregroundStyle(status == .supported ? .green : ORCAStyle.red)
-            }
-            Text(detail).font(.caption).foregroundStyle(ORCAStyle.muted)
+    private func statusColor(_ status: VerificationStatus) -> Color {
+        switch status {
+        case .verified: return .green
+        case .supported: return .blue
+        case .limited: return .orange
+        case .unsupported: return .red
+        case .unknown: return ORCAStyle.muted
         }
-        .padding(.vertical, 5)
     }
 }
