@@ -154,13 +154,17 @@ private final class ORCALlamaEngine: @unchecked Sendable {
                     }
                 }
 
-                let output = String(decoding: bytes, as: UTF8.self)
+                let rawOutput = String(decoding: bytes, as: UTF8.self)
+                let withoutThinkBlocks = rawOutput.replacingOccurrences(
+                    of: "(?s)<think>.*?</think>", with: "", options: .regularExpression
+                )
+                let withoutUnclosedThink = withoutThinkBlocks.components(separatedBy: "<think>").first ?? withoutThinkBlocks
+                let output = withoutUnclosedThink
                     .replacingOccurrences(of: "<|im_end|>", with: "")
                     .replacingOccurrences(of: "<|im_start|>assistant", with: "")
                     .replacingOccurrences(of: "<|im_start|>user", with: "")
                     .replacingOccurrences(of: "<|im_start|>system", with: "")
                     .replacingOccurrences(of: "<|endoftext|>", with: "")
-                    .replacingOccurrences(of: "<think>", with: "")
                     .replacingOccurrences(of: "</think>", with: "")
                     .trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !output.isEmpty else {
