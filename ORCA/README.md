@@ -6,7 +6,7 @@ Native SwiftUI personal AI system for iPhone 16 Pro. The repository is an evolvi
 
 GitHub Actions builds on hosted macOS with XcodeGen. Pushes to `orca-ipa-build` trigger an unsigned iOS build. The workflow verifies the IPA archive and uploads a uniquely named artifact.
 
-Release filename convention: `ORCA-vMAJOR.MINOR.PATCH-BuildNNN.ipa`. The current milestone remains v0.2.0. The user signs and installs through iOSGods. Preserve previous artifacts and batch changes to respect the user's five-signing-pushes-per-hour limit.
+Release filename convention: `ORCA-vMAJOR.MINOR.PATCH-BuildNNN.ipa`. The current milestone is v0.3.0. The user signs and installs through iOSGods. Preserve previous artifacts and batch changes to respect the user's five-signing-pushes-per-hour limit.
 
 ## Implemented source foundations
 
