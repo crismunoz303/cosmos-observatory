@@ -150,11 +150,17 @@ enum ORCACloudClient {
 extension ORCAState {
     func sendToORCA(_ text: String) async {
         conversation.append(ORCAConversationMessage(text: text, isUser: true))
-        guard mode != .offline else {
-            conversation.append(ORCAConversationMessage(
-                text: "LOCAL ROUTE • No local inference model is loaded yet. ORCA kept this request on-device and did not send it to a network provider.",
-                isUser: false
-            ))
+        if (mode == .offline || mode == .hybrid) && ORCALocalInference.shared.isLoaded {
+            do {
+                let answer = try await ORCALocalInference.shared.generate(text)
+                conversation.append(ORCAConversationMessage(text: "📱 LOCAL • \(answer)", isUser: false))
+            } catch {
+                conversation.append(ORCAConversationMessage(text: "LOCAL ERROR • \(error.localizedDescription) No cloud fallback was attempted.", isUser: false))
+            }
+            return
+        }
+        if mode == .offline {
+            conversation.append(ORCAConversationMessage(text: "LOCAL ROUTE • No local inference model is loaded. This request stayed on-device; no network provider was contacted.", isUser: false))
             return
         }
 

@@ -139,6 +139,9 @@ final class ORCAModelLibrary: ObservableObject {
 
 struct ORCAModelCenterView: View {
     @StateObject private var library = ORCAModelLibrary()
+    @StateObject private var runtime = ORCALocalInference.shared
+    @State private var runtimeMessage = ""
+    @State private var loadingModel = false
     @State private var importing = false
     @State private var pendingRemoval: ORCAModelAsset?
     @State private var showRemovalConfirmation = false
@@ -169,6 +172,17 @@ struct ORCAModelCenterView: View {
                     }
                     .padding().background(.ultraThinMaterial).clipShape(RoundedRectangle(cornerRadius: 16))
 
+                    VStack(alignment: .leading, spacing: 10) {
+                        Label("Local inference runtime", systemImage: "cpu").font(.headline)
+                        Text(runtime.status).font(.caption).foregroundStyle(.secondary)
+                        if runtime.isLoaded {
+                            Text("Active: \(runtime.loadedModelName ?? "Unknown model")").font(.subheadline)
+                            Button("Unload active model", role: .destructive) { Task { await runtime.unloadModel() } }
+                        }
+                        if !runtimeMessage.isEmpty { Text(runtimeMessage).font(.caption).foregroundStyle(.secondary) }
+                    }
+                    .padding().background(.ultraThinMaterial).clipShape(RoundedRectangle(cornerRadius: 16))
+
                     Text("Imported models (\(library.models.count))").font(.headline)
                     if library.models.isEmpty {
                         ContentUnavailableView("No models imported", systemImage: "cube.transparent", description: Text("Choose a GGUF model file to begin building your local library."))
@@ -188,6 +202,20 @@ struct ORCAModelCenterView: View {
                                 Text("\(model.tensorCount) tensors • \(model.metadataCount) metadata entries")
                                     .font(.caption).foregroundStyle(.secondary)
                                 Text(model.runtimeStatus).font(.caption.weight(.medium)).foregroundStyle(.orange)
+                                Button(loadingModel ? "Loading…" : "Load and test model") {
+                                    guard !loadingModel else { return }
+                                    loadingModel = true
+                                    Task {
+                                        do {
+                                            try await runtime.loadModel(at: URL(fileURLWithPath: model.localPath))
+                                            let test = try await runtime.generate("Reply with exactly: ORCA local inference verified.", maxTokens: 24)
+                                            runtimeMessage = "Prompt test output: \(test)"
+                                        } catch { runtimeMessage = error.localizedDescription }
+                                        loadingModel = false
+                                    }
+                                }
+                                .buttonStyle(.borderedProminent).tint(Color(red: 0.82, green: 0.08, blue: 0.16))
+                                .disabled(loadingModel || runtime.isLoaded)
                                 Text("Imported \(model.importedAt.formatted(date: .abbreviated, time: .shortened))")
                                     .font(.caption2).foregroundStyle(.secondary)
                             }
