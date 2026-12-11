@@ -10,6 +10,7 @@ private enum ORCAStyle {
 struct ORCARootView: View {
     @StateObject private var state = ORCAState()
     @State private var selection = 0
+    @FocusState private var messageFieldFocused: Bool
 
     var body: some View {
         ZStack {
@@ -28,6 +29,7 @@ struct ORCARootView: View {
 
     private var home: some View {
         NavigationStack {
+            ScrollViewReader { scrollProxy in
             ScrollView {
                 VStack(spacing: 18) {
                     eye
@@ -57,14 +59,19 @@ struct ORCARootView: View {
                                     .clipShape(RoundedRectangle(cornerRadius: 14))
                                 if !item.1 { Spacer(minLength: 24) }
                             }
+                            .id(entry.offset)
                         }
                         HStack {
                             TextField("Message ORCA…", text: $state.message, axis: .vertical)
                                 .textFieldStyle(.plain)
                                 .lineLimit(1...4)
-                            Button(action: state.sendMessage) {
+                                .focused($messageFieldFocused)
+                                .submitLabel(.send)
+                                .onSubmit { submitMessage() }
+                            Button(action: submitMessage) {
                                 Image(systemName: "arrow.up.circle.fill").font(.title).foregroundStyle(ORCAStyle.red)
                             }
+                            .accessibilityLabel("Send message")
                         }
                         .padding(10)
                         .background(Color.black.opacity(0.35))
@@ -80,8 +87,22 @@ struct ORCARootView: View {
                 .padding()
             }
             .background(ORCAStyle.background)
+            .scrollDismissesKeyboard(.interactively)
+            .onChange(of: state.conversation.count) { _, count in
+                guard count > 0 else { return }
+                withAnimation(.easeOut(duration: 0.2)) {
+                    scrollProxy.scrollTo(count - 1, anchor: .bottom)
+                }
+            }
             .toolbar(.hidden, for: .navigationBar)
+            }
         }
+    }
+
+    private func submitMessage() {
+        guard !state.message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        state.sendMessage()
+        messageFieldFocused = false
     }
 
     private var eye: some View {
