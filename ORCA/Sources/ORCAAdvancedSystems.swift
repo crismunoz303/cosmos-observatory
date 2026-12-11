@@ -76,7 +76,8 @@ final class ORCAModelLibrary: ObservableObject {
 
     init() { load() }
 
-    func importModel(from source: URL) {
+    @discardableResult
+    func importModel(from source: URL) -> Bool {
         let accessing = source.startAccessingSecurityScopedResource()
         defer { if accessing { source.stopAccessingSecurityScopedResource() } }
         do {
@@ -103,8 +104,10 @@ final class ORCAModelLibrary: ObservableObject {
             models.insert(asset, at: 0)
             save()
             lastImportMessage = "GGUF header verified and model copied into ORCA storage. Runtime compatibility and inference remain unverified."
+            return true
         } catch {
             lastImportMessage = "Import failed: \(error.localizedDescription)"
+            return false
         }
     }
 
@@ -140,6 +143,7 @@ final class ORCAModelLibrary: ObservableObject {
 struct ORCAModelCenterView: View {
     @StateObject private var library = ORCAModelLibrary()
     @StateObject private var runtime = ORCALocalInference.shared
+    @StateObject private var downloader = ORCAModelDownloadManager()
     @State private var runtimeMessage = ""
     @State private var loadingModel = false
     @State private var importing = false
@@ -150,6 +154,63 @@ struct ORCAModelCenterView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Label("Download models inside ORCA", systemImage: "arrow.down.circle.fill").font(.headline)
+                        Text("Download directly into ORCA's managed model storage. No Safari download, Files handoff, or second import copy is needed after transfer.")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text("Qwen3-4B • Q4_K_M").font(.headline)
+                            Text("GGUF • 4-bit quantization • approximately 2.5 GB")
+                                .font(.caption).foregroundStyle(.secondary)
+                            Text("Official Qwen Hugging Face repository")
+                                .font(.caption2).foregroundStyle(.secondary)
+                        }
+                        if downloader.isActive || downloader.expectedBytes > 0 || downloader.state != "Ready" {
+                            ProgressView(value: downloader.expectedBytes > 0 ? downloader.fractionCompleted : nil)
+                                .tint(Color(red: 0.82, green: 0.08, blue: 0.16))
+                            HStack {
+                                Text(downloader.expectedBytes > 0 ? "\(Int(downloader.fractionCompleted * 100))%" : "Progress")
+                                    .font(.caption.weight(.semibold).monospacedDigit()
+                                Spacer()
+                                Text(downloader.progressLabel).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                            }
+                            HStack {
+                                Label(downloader.speedLabel, systemImage: "speedometer")
+                                Spacer()
+                                Text(downloader.remainingLabel)
+                            }
+                            .font(.caption2).foregroundStyle(.secondary)
+                            Text(downloader.state).font(.caption).foregroundStyle(.secondary)
+                            if !downloader.errorMessage.isEmpty {
+                                Text(downloader.errorMessage).font(.caption).foregroundStyle(.orange)
+                            }
+                            HStack {
+                                if downloader.isActive {
+                                    Button("Pause") { downloader.pause() }.buttonStyle(.bordered)
+                                } else if downloader.state.contains("Paused") || downloader.state.contains("interrupted") {
+                                    Button("Resume") { downloader.resume() }.buttonStyle(.borderedProminent)
+                                        .tint(Color(red: 0.82, green: 0.08, blue: 0.16))
+                                }
+                                if downloader.isActive || downloader.state.contains("Paused") || downloader.state.contains("interrupted") {
+                                    Button("Cancel", role: .destructive) { downloader.cancel() }.buttonStyle(.bordered)
+                                }
+                            }
+                        } else {
+                            Button {
+                                guard let url = URL(string: "https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf") else { return }
+                                downloader.start(url: url, filename: "Qwen3-4B-Q4_K_M.gguf")
+                            } label: {
+                                Label("Download Qwen3-4B", systemImage: "arrow.down.to.line")
+                                    .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.borderedProminent).tint(Color(red: 0.82, green: 0.08, blue: 0.16))
+                            .disabled(downloader.isActive)
+                        }
+                        Text("Transfer speed depends on the network and model host. ORCA reports actual received bytes; it does not simulate progress.")
+                            .font(.caption2).foregroundStyle(.secondary)
+                    }
+                    .padding().background(.ultraThinMaterial).clipShape(RoundedRectangle(cornerRadius: 16))
+
                     VStack(alignment: .leading, spacing: 10) {
                         Label("Local Model Library", systemImage: "shippingbox").font(.headline)
                         Text("Import GGUF models using the iOS Files picker. ORCA checks the file signature and header before copying it into app storage.")
@@ -229,6 +290,13 @@ struct ORCAModelCenterView: View {
             }
             .background(Color.black.ignoresSafeArea())
             .navigationTitle("Model Manager")
+            .onAppear {
+                downloader.onDownloadComplete = { fileURL in
+                    let imported = library.importModel(from: fileURL)
+                    downloader.markImported(success: imported, message: library.lastImportMessage)
+                    try? FileManager.default.removeItem(at: fileURL)
+                }
+            }
             .fileImporter(isPresented: $importing, allowedContentTypes: [UTType(filenameExtension: "gguf") ?? .data], allowsMultipleSelection: true) { result in
                 switch result {
                 case .success(let urls): urls.forEach { library.importModel(from: $0) }
