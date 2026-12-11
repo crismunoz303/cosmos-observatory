@@ -93,7 +93,7 @@ final class ORCAModelLibrary: ObservableObject {
     }
     private var modelsDirectory: URL { catalogURL.deletingLastPathComponent().appendingPathComponent("Models", isDirectory: true) }
 
-    static func resolvedURL(for storedPath: String) -> URL {
+    nonisolated static func resolvedURL(for storedPath: String) -> URL {
         if storedPath.hasPrefix("/") { return URL(fileURLWithPath: storedPath) }
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         return support.appendingPathComponent(storedPath)
