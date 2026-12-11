@@ -21,6 +21,7 @@ final class ORCAModelDownloadManager: NSObject, ObservableObject, URLSessionDown
     private var lastSampleDate = Date()
     private var lastSampleBytes: Int64 = 0
     private var cancelledByUser = false
+    private var pausingForResumeData = false
     private var stagedFileURL: URL?
 
     private var downloadDirectory: URL {
@@ -59,12 +60,14 @@ final class ORCAModelDownloadManager: NSObject, ObservableObject, URLSessionDown
     func pause() {
         guard let task, isActive else { return }
         state = "Pausing…"
+        pausingForResumeData = true
         task.cancel(byProducingResumeData: { [weak self] data in
             Task { @MainActor in
                 guard let self else { return }
                 self.task = nil
                 self.isActive = false
                 self.resumeData = data
+                self.pausingForResumeData = false
                 if let data {
                     try? data.write(to: self.resumeDataURL, options: .atomic)
                     self.state = "Paused — ready to resume"
@@ -183,14 +186,14 @@ final class ORCAModelDownloadManager: NSObject, ObservableObject, URLSessionDown
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
         guard let error else { return }
-        if cancelledByUser { return }
+        if cancelledByUser || pausingForResumeData { return }
         let nsError = error as NSError
         if let data = nsError.userInfo[NSURLSessionDownloadTaskResumeData] as? Data {
             resumeData = data
             try? data.write(to: resumeDataURL, options: .atomic)
         }
         isActive = false
-        task = nil
+        self.task = nil
         errorMessage = error.localizedDescription
         state = resumeData == nil ? "Download interrupted — restart available" : "Download interrupted — resume available"
     }
