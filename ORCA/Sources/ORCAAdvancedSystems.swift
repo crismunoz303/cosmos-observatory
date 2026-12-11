@@ -20,6 +20,8 @@ struct ORCAModelAsset: Identifiable, Codable {
         ByteCountFormatter.string(fromByteCount: byteCount, countStyle: .file)
     }
 
+    var fileURL: URL { ORCAModelLibrary.resolvedURL(for: localPath) }
+
     init(name: String, filename: String, localPath: String, byteCount: Int64,
          ggufVersion: UInt32, tensorCount: UInt64, metadataCount: UInt64) {
         id = UUID()
@@ -76,6 +78,14 @@ final class ORCAModelLibrary: ObservableObject {
     }
     private var modelsDirectory: URL { catalogURL.deletingLastPathComponent().appendingPathComponent("Models", isDirectory: true) }
 
+    static func resolvedURL(for storedPath: String) -> URL {
+        if storedPath.hasPrefix("/") { return URL(fileURLWithPath: storedPath) }
+        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        return support.appendingPathComponent(storedPath)
+    }
+
+    private var relativeModelPathPrefix: String { "ORCA/ModelLibrary/Models/" }
+
     init() { load() }
 
     @discardableResult
@@ -114,14 +124,14 @@ final class ORCAModelLibrary: ObservableObject {
             let asset = ORCAModelAsset(
                 name: source.deletingPathExtension().lastPathComponent,
                 filename: safeName,
-                localPath: destination.path,
+                localPath: relativeModelPathPrefix + destination.lastPathComponent,
                 byteCount: size,
                 ggufVersion: header.version,
                 tensorCount: header.tensorCount,
                 metadataCount: header.metadataCount
             )
             models.insert(asset, at: 0)
-            save()
+            try save()
 
             // A successful import becomes the preferred restore target only when
             // no model is already active. Importing never triggers an expensive load.
@@ -140,7 +150,7 @@ final class ORCAModelLibrary: ObservableObject {
 
     func remove(_ model: ORCAModelAsset) {
         do {
-            try FileManager.default.removeItem(at: URL(fileURLWithPath: model.localPath))
+            try FileManager.default.removeItem(at: model.fileURL)
             models.removeAll { $0.id == model.id }
             save()
             lastImportMessage = "Model removed from ORCA's private library."
@@ -152,18 +162,34 @@ final class ORCAModelLibrary: ObservableObject {
     private func load() {
         guard let data = try? Data(contentsOf: catalogURL),
               let decoded = try? JSONDecoder().decode([ORCAModelAsset].self, from: data) else { return }
-        models = decoded.filter { FileManager.default.fileExists(atPath: $0.localPath) }
+        var migrated: [ORCAModelAsset] = []
+        for var model in decoded {
+            // Older builds stored an absolute container URL. Rebase it to the
+            // current Application Support container using the managed filename.
+            if model.localPath.hasPrefix("/") {
+                let candidate = modelsDirectory.appendingPathComponent(URL(fileURLWithPath: model.localPath).lastPathComponent)
+                if FileManager.default.fileExists(atPath: candidate.path) {
+                    model = ORCAModelAsset(
+                        id: model.id, name: model.name, filename: model.filename,
+                        localPath: relativeModelPathPrefix + candidate.lastPathComponent,
+                        byteCount: model.byteCount, ggufVersion: model.ggufVersion,
+                        tensorCount: model.tensorCount, metadataCount: model.metadataCount,
+                        importedAt: model.importedAt, runtimeStatus: model.runtimeStatus
+                    )
+                }
+            }
+            if FileManager.default.fileExists(atPath: model.fileURL.path) { migrated.append(model) }
+        }
+        models = migrated
+        // Persist any absolute-path migration so future launches use relative paths.
+        try? save()
     }
 
-    private func save() {
-        do {
-            try FileManager.default.createDirectory(at: catalogURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-            let data = try JSONEncoder().encode(models)
-            try data.write(to: catalogURL, options: .atomic)
-            try FileManager.default.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication], ofItemAtPath: catalogURL.path)
-        } catch {
-            lastImportMessage = "Catalog save failed: \(error.localizedDescription)"
-        }
+    private func save() throws {
+        try FileManager.default.createDirectory(at: catalogURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let data = try JSONEncoder().encode(models)
+        try data.write(to: catalogURL, options: .atomic)
+        try FileManager.default.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication], ofItemAtPath: catalogURL.path)
     }
 }
 
@@ -301,7 +327,7 @@ struct ORCAModelCenterView: View {
                                     loadingModel = true
                                     Task {
                                         do {
-                                            try await runtime.loadModel(at: URL(fileURLWithPath: model.localPath))
+                                            try await runtime.loadModel(at: model.fileURL)
                                             let test = try await runtime.generate("Reply with exactly: ORCA local inference verified.", maxTokens: 24)
                                             runtimeMessage = "Prompt test output: \(test)"
                                         } catch { runtimeMessage = error.localizedDescription }
