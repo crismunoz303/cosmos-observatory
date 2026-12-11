@@ -37,3 +37,12 @@ No open item authorizes reducing the confirmed project scope.
 - Specialist models are admitted only when task-specific evaluations show a meaningful advantage over the primary model.
 - No automatic model downloads, credential transmission, or cloud conversation transmission without explicit user configuration/permission.
 - No model is described as top-tier, loaded, or verified without reproducible evidence.
+
+## 2026-12-11 — Free-first web research and identity
+- Decision: ORCA's app identity is distinct from the underlying model/provider. The assistant must identify as ORCA and report the underlying model only from verified runtime metadata.
+- Decision: Live web research is a separate replaceable service, not a claim inferred from model training or internet connectivity.
+- Initial provider: Tavily Researcher free tier, subject to ongoing verification of its published terms. Current vendor pricing states 1,000 monthly API credits without a credit card; basic search is 1 credit per request.
+- Cost boundary: ORCA locally stops basic search at 900 credits per calendar month, uses no advanced/extract/crawl endpoints, and has no paid fallback, auto-upgrade, or billing path. The local counter is a conservative client-side guard, not a provider guarantee.
+- Consent: Every search query requires an explicit per-query approval. Only the approved query is transmitted; chat history, memory, files, and images are excluded. Offline mode blocks search.
+- Search evidence is displayed with source titles, URLs, snippets, and publication dates when returned. A local model may synthesize the supplied evidence; no cloud LLM fallback is automatic.
+- Provider abstraction/replacement remains required. Search availability or monthly limits must never restrict local model use.
