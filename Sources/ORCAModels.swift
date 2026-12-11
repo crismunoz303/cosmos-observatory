@@ -241,7 +241,7 @@ final class ORCAState: ObservableObject {
 
     init() {
         let saved = ORCAStore.load()
-        self.mode = saved?.mode ?? .hybrid
+        self.mode = saved?.mode ?? .offline
         self.conversation = saved?.conversation ?? [
             ORCAConversationMessage(text: "ORCA is running. Core services and device capabilities are not yet fully verified on this iPhone.", isUser: false)
         ]

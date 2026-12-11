@@ -176,7 +176,7 @@ extension ORCAState {
             return
         }
 
-        // Offline is a hard network boundary, even when cloud credentials are saved.
+        // Offline and Hybrid never silently fall back to a network provider.
         if requestMode == .offline {
             conversation.append(ORCAConversationMessage(
                 text: "OFFLINE • No local model is loaded. This message was not sent to any network provider.",
@@ -184,8 +184,15 @@ extension ORCAState {
             ))
             return
         }
+        if requestMode == .hybrid {
+            conversation.append(ORCAConversationMessage(
+                text: "HYBRID ROUTE • No local model is loaded. No cloud request was made. Select Online mode to use the configured provider; per-turn Hybrid cloud approval is not yet available.",
+                isUser: false
+            ))
+            return
+        }
 
-        guard requestMode == .online || requestMode == .hybrid else {
+        guard requestMode == .online else {
             conversation.append(ORCAConversationMessage(text: "ROUTING ERROR • No provider was contacted.", isUser: false))
             return
         }
@@ -289,10 +296,10 @@ struct ORCAIntelligenceSettingsView: View {
                         .onChange(of: allowCloud) { _, enabled in
                             UserDefaults.standard.set(enabled, forKey: ORCACloudPreferences.enabled)
                             status = enabled
-                                ? "Cloud processing permitted. Messages may be sent to the configured provider when Online or Hybrid mode is active."
+                                ? "Cloud processing permitted. Messages may be sent to the configured provider when Online mode is active."
                                 : "Cloud processing disabled. ORCA will not send conversation messages to the provider."
                         }
-                    Text("When enabled in Online or Hybrid mode, conversation context is sent to the provider configured above. Offline mode never uses this route. Your provider's data handling terms apply.")
+                    Text("When enabled in Online mode, conversation context is sent to the provider configured above. Offline mode never uses this route. Hybrid stays on-device when a local model is loaded and will not silently fall back to cloud. Your provider's data handling terms apply.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
 
