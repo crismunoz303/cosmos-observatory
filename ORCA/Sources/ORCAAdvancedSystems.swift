@@ -122,7 +122,15 @@ final class ORCAModelLibrary: ObservableObject {
             )
             models.insert(asset, at: 0)
             save()
-            lastImportMessage = "GGUF header verified and model copied into ORCA storage. Runtime compatibility and inference remain unverified."
+
+            // A successful import becomes the preferred restore target only when
+            // no model is already active. Importing never triggers an expensive load.
+            if !ORCALocalInference.shared.isLoaded {
+                ORCALocalInference.shared.rememberModelForRestoration(at: destination)
+                lastImportMessage = "GGUF verified, stored in ORCA's Model Library, and selected for automatic restoration at the next launch. Load it once to begin using it. Runtime compatibility and inference remain unverified."
+            } else {
+                lastImportMessage = "GGUF verified and stored in ORCA's Model Library. The currently loaded model remains active; the new model was not loaded."
+            }
             return true
         } catch {
             lastImportMessage = "Import failed: \(error.localizedDescription)"

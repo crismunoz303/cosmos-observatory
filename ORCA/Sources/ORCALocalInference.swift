@@ -201,6 +201,16 @@ final class ORCALocalInference: ObservableObject {
         }
     }
 
+    func rememberModelForRestoration(at url: URL) {
+        let modelURL = url.standardizedFileURL
+        guard FileManager.default.fileExists(atPath: modelURL.path) else {
+            status = "Cannot remember model: the imported file is not present."
+            return
+        }
+        UserDefaults.standard.set(modelURL.path, forKey: ORCALocalRuntimePreferences.rememberedModelPath)
+        status = "Model saved in ORCA's library and selected for automatic restoration."
+    }
+
     func unloadModel() async {
         await engine.unload()
         isLoaded = false
