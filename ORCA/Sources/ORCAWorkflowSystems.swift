@@ -87,7 +87,7 @@ struct ORCAAgentWorkshopView: View {
                             HStack {
                                 Text(profile.enabled ? "Configured" : "Not configured")
                                     .font(.caption.weight(.semibold))
-                                    .foregroundStyle(profile.enabled ? .green : .secondary)
+                                    .foregroundStyle(profile.enabled ? Color.green : Color.secondary)
                                 Spacer()
                                 Button(profile.enabled ? "Disable" : "Configure") { registry.toggle(profile.id) }
                                     .buttonStyle(.borderedProminent).tint(ORCAWorkflowStyle.red)
