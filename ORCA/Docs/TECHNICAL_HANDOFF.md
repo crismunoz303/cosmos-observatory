@@ -8,7 +8,7 @@ Last updated: 2026-12-11
 - Project generator: XcodeGen
 - CI: GitHub Actions on hosted macOS; unsigned IPA packaging
 - Deployment target: iOS 17.0
-- Release convention: ORCA-v0.2.0-BuildNNN.ipa; user signs with iOSGods.
+- Release convention: ORCA-v0.3.0-BuildNNN.ipa; user signs with iOSGods.
 - Preserve the five-signing-pushes-per-hour limit by batching meaningful updates.
 
 ## Previously verified baseline
@@ -16,7 +16,7 @@ Last updated: 2026-12-11
 - Build #8 (run 48713494816) compiled and packaged v0.2.0 Build 008 successfully. It did not contain the new Operations Center/model-library changes described below.
 - Earlier build's chat still had no inference runtime. Do not describe it as AI-connected.
 
-## Current source milestone (new source; CI/device verification pending)
+## Current source milestone v0.3.0 (CI/device verification pending)
 - New ORCAAdvancedSystems.swift adds:
   - GGUF header inspector reading the 24-byte header (magic, version, tensor count, metadata count).
   - User-selected file import via iOS document picker, private copy into Application Support, catalog persistence, file size display, and explicit removal confirmation.
