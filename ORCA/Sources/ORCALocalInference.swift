@@ -26,7 +26,7 @@ private final class ORCALlamaEngine: @unchecked Sendable {
     private var backendReady = false
 
     func load(_ path: String) async throws {
-        try await withCheckedThrowingContinuation { continuation in
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             queue.async {
                 guard self.model == nil, self.context == nil else {
                     continuation.resume(throwing: ORCALocalRuntimeError.alreadyLoaded); return
@@ -51,7 +51,7 @@ private final class ORCALlamaEngine: @unchecked Sendable {
     }
 
     func unload() async {
-        await withCheckedContinuation { continuation in
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
             queue.async {
                 if let context = self.context { llama_free(context) }
                 if let model = self.model { llama_model_free(model) }
@@ -63,7 +63,7 @@ private final class ORCALlamaEngine: @unchecked Sendable {
     }
 
     func generate(_ prompt: String, limit: Int) async throws -> String {
-        try await withCheckedThrowingContinuation { continuation in
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<String, Error>) in
             queue.async {
                 guard let model = self.model, let context = self.context else {
                     continuation.resume(throwing: ORCALocalRuntimeError.notLoaded); return

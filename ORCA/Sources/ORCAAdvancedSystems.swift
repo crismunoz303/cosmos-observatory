@@ -165,10 +165,10 @@ struct ORCAModelCenterView: View {
 
                     VStack(alignment: .leading, spacing: 8) {
                         Label("Runtime readiness", systemImage: "cpu").font(.headline)
-                        Text("No inference runtime is connected in this release. Importing a valid GGUF file does not mean it can be loaded or run. The next runtime integration must perform a real load and prompt-generation test.")
+                        Text("llama.cpp runtime is integrated. A model is not considered verified until it loads successfully and completes the prompt-generation test below.")
                             .font(.subheadline).foregroundStyle(.secondary)
-                        Label("Runtime: Not connected", systemImage: "exclamationmark.triangle.fill")
-                            .font(.caption.weight(.semibold)).foregroundStyle(.orange)
+                        Label(runtime.isLoaded ? "Runtime: Model loaded" : "Runtime: Ready; no model loaded", systemImage: runtime.isLoaded ? "checkmark.circle.fill" : "cpu")
+                            .font(.caption.weight(.semibold)).foregroundStyle(runtime.isLoaded ? .green : .secondary)
                     }
                     .padding().background(.ultraThinMaterial).clipShape(RoundedRectangle(cornerRadius: 16))
 
