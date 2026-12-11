@@ -249,10 +249,8 @@ final class ORCAState: ObservableObject {
             ORCATask(title: "First-device verification", detail: "Inspect device, OS, storage, thermal state and available runtime capabilities.", state: "Not run")
         ]
         self.memories = saved?.memories ?? []
+        // Re-inspect live device conditions on every launch; persisted snapshots are history, not current truth.
         self.capabilities = ORCACapabilityInspector.inspect()
-        if let savedCapabilities = saved?.capabilities, !savedCapabilities.isEmpty {
-            self.capabilities = savedCapabilities
-        }
     }
 
     func sendMessage() {
