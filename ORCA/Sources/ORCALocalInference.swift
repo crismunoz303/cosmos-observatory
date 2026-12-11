@@ -186,6 +186,28 @@ final class ORCALocalInference: ObservableObject {
     private var isRestoring = false
     private init() {}
 
+    private func persistedPath(for url: URL) -> String {
+        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].standardizedFileURL
+        let path = url.standardizedFileURL.path
+        let prefix = support.path + "/"
+        return path.hasPrefix(prefix) ? String(path.dropFirst(prefix.count)) : path
+    }
+
+    private func resolvedURL(for storedPath: String) -> URL {
+        if storedPath.hasPrefix("/") {
+            if FileManager.default.fileExists(atPath: storedPath) { return URL(fileURLWithPath: storedPath) }
+            // Recover older absolute paths if the app's container identifier changed.
+            if let range = storedPath.range(of: "/Application Support/") {
+                let relative = String(storedPath[range.upperBound...])
+                let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+                return support.appendingPathComponent(relative)
+            }
+            return URL(fileURLWithPath: storedPath)
+        }
+        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        return support.appendingPathComponent(storedPath)
+    }
+
     func loadModel(at url: URL) async throws {
         guard !isLoaded else { throw ORCALocalRuntimeError.alreadyLoaded }
         status = "Loading GGUF model and creating a 2,048-token context…"
@@ -193,7 +215,7 @@ final class ORCALocalInference: ObservableObject {
             try await engine.load(url.path)
             isLoaded = true
             loadedModelName = url.deletingPathExtension().lastPathComponent
-            UserDefaults.standard.set(url.path, forKey: ORCALocalRuntimePreferences.rememberedModelPath)
+            UserDefaults.standard.set(persistedPath(for: url), forKey: ORCALocalRuntimePreferences.rememberedModelPath)
             status = "Model loaded. Run the prompt test to verify generation."
         } catch {
             status = "Load failed: \(error.localizedDescription)"
@@ -207,7 +229,7 @@ final class ORCALocalInference: ObservableObject {
             status = "Cannot remember model: the imported file is not present."
             return
         }
-        UserDefaults.standard.set(modelURL.path, forKey: ORCALocalRuntimePreferences.rememberedModelPath)
+        UserDefaults.standard.set(persistedPath(for: modelURL), forKey: ORCALocalRuntimePreferences.rememberedModelPath)
         status = "Model saved in ORCA's library and selected for automatic restoration."
     }
 
@@ -221,18 +243,18 @@ final class ORCALocalInference: ObservableObject {
 
     func restoreLastModelIfAvailable() async {
         guard !isLoaded, !isRestoring else { return }
-        guard let path = UserDefaults.standard.string(forKey: ORCALocalRuntimePreferences.rememberedModelPath),
-              !path.isEmpty else { return }
-        guard FileManager.default.fileExists(atPath: path) else {
-            status = "Previously selected model is unavailable. Re-import it or load it from Files."
-            UserDefaults.standard.removeObject(forKey: ORCALocalRuntimePreferences.rememberedModelPath)
+        guard let storedPath = UserDefaults.standard.string(forKey: ORCALocalRuntimePreferences.rememberedModelPath),
+              !storedPath.isEmpty else { return }
+        let modelURL = resolvedURL(for: storedPath)
+        guard FileManager.default.fileExists(atPath: modelURL.path) else {
+            status = "The saved model reference could not be resolved in ORCA storage. The saved selection was retained for diagnostics; check Model Manager storage before downloading again."
             return
         }
         isRestoring = true
         defer { isRestoring = false }
         status = "Restoring previously selected model…"
         do {
-            try await loadModel(at: URL(fileURLWithPath: path))
+            try await loadModel(at: modelURL)
             status = "Previous model restored and ready."
         } catch {
             status = "Automatic restoration failed: " + error.localizedDescription
