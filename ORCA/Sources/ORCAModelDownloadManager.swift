@@ -2,7 +2,7 @@ import Foundation
 import Combine
 
 @MainActor
-final class ORCAModelDownloadManager: NSObject, ObservableObject, URLSessionDownloadDelegate {
+final class ORCAModelDownloadManager: NSObject, ObservableObject, @preconcurrency URLSessionDownloadDelegate {
     @Published private(set) var state = "Ready"
     @Published private(set) var fractionCompleted: Double = 0
     @Published private(set) var downloadedBytes: Int64 = 0
