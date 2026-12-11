@@ -68,10 +68,17 @@ private final class ORCALlamaEngine: @unchecked Sendable {
                 guard let model = self.model, let context = self.context else {
                     continuation.resume(throwing: ORCALocalRuntimeError.notLoaded); return
                 }
+
+                // Each chat turn starts a fresh sequence. The current chat UI sends
+                // the latest user message only, so stale KV state must not leak across turns.
+                llama_memory_clear(llama_get_memory(context), true)
+
+                // Qwen3 uses ChatML. Do not feed a bare user string to an instruct model.
+                let chatPrompt = "<|im_start|>user\\n\\(prompt)<|im_end|>\\n<|im_start|>assistant\\n"
                 let vocab = llama_model_get_vocab(model)
-                var tokens = [llama_token](repeating: 0, count: max(prompt.utf8.count + 8, 32))
-                let tokenCount = prompt.withCString {
-                    llama_tokenize(vocab, $0, Int32(prompt.utf8.count), &tokens, Int32(tokens.count), true, true)
+                var tokens = [llama_token](repeating: 0, count: max(chatPrompt.utf8.count + 16, 64))
+                let tokenCount = chatPrompt.withCString {
+                    llama_tokenize(vocab, $0, Int32(chatPrompt.utf8.count), &tokens, Int32(tokens.count), true, true)
                 }
                 guard tokenCount > 0 else {
                     continuation.resume(throwing: ORCALocalRuntimeError.tokenizationFailed); return
@@ -81,6 +88,7 @@ private final class ORCALlamaEngine: @unchecked Sendable {
                 guard input.count <= 256, input.count + outputLimit < 2048 else {
                     continuation.resume(throwing: ORCALocalRuntimeError.promptTooLong); return
                 }
+
                 var batch = llama_batch_init(256, 0, 1)
                 defer { llama_batch_free(batch) }
                 batch.n_tokens = Int32(input.count)
@@ -94,6 +102,7 @@ private final class ORCALlamaEngine: @unchecked Sendable {
                 guard llama_decode(context, batch) == 0 else {
                     continuation.resume(throwing: ORCALocalRuntimeError.decodeFailed); return
                 }
+
                 var position = Int32(input.count)
                 var bytes: [UInt8] = []
                 for _ in 0..<outputLimit {
@@ -108,17 +117,22 @@ private final class ORCALlamaEngine: @unchecked Sendable {
                     var score = logits[0]
                     if count > 1 {
                         for index in 1..<count where logits[index] > score {
-                            score = logits[index]; token = llama_token(index)
+                            score = logits[index]
+                            token = llama_token(index)
                         }
                     }
                     if llama_vocab_is_eog(vocab, token) { break }
-                    var piece = [CChar](repeating: 0, count: 64)
+
+                    var piece = [CChar](repeating: 0, count: 128)
                     var length = llama_token_to_piece(vocab, token, &piece, Int32(piece.count), 0, false)
                     if length < 0 {
                         piece = [CChar](repeating: 0, count: Int(-length))
                         length = llama_token_to_piece(vocab, token, &piece, Int32(piece.count), 0, false)
                     }
-                    if length > 0 { bytes.append(contentsOf: piece.prefix(Int(length)).map { UInt8(bitPattern: $0) }) }
+                    if length > 0 {
+                        bytes.append(contentsOf: piece.prefix(Int(length)).map { UInt8(bitPattern: $0) })
+                    }
+
                     batch.n_tokens = 1
                     batch.token[0] = token
                     batch.pos[0] = position
@@ -130,7 +144,11 @@ private final class ORCALlamaEngine: @unchecked Sendable {
                         continuation.resume(throwing: ORCALocalRuntimeError.decodeFailed); return
                     }
                 }
-                let output = String(decoding: bytes, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+
+                let output = String(decoding: bytes, as: UTF8.self)
+                    .replacingOccurrences(of: "<|im_end|>", with: "")
+                    .replacingOccurrences(of: "<|im_start|>assistant", with: "")
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !output.isEmpty else {
                     continuation.resume(throwing: ORCALocalRuntimeError.emptyOutput); return
                 }
