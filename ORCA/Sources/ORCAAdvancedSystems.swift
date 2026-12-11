@@ -105,6 +105,10 @@ final class ORCAModelLibrary: ObservableObject {
             } else {
                 try FileManager.default.moveItem(at: source, to: destination)
             }
+            try FileManager.default.setAttributes(
+                [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
+                ofItemAtPath: destination.path
+            )
             let asset = ORCAModelAsset(
                 name: source.deletingPathExtension().lastPathComponent,
                 filename: safeName,

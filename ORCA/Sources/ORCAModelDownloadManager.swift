@@ -39,6 +39,9 @@ final class ORCAModelDownloadManager: NSObject, ObservableObject, URLSessionDown
         session = URLSession(configuration: configuration, delegate: self, delegateQueue: OperationQueue.main)
         try? FileManager.default.createDirectory(at: downloadDirectory, withIntermediateDirectories: true)
         resumeData = try? Data(contentsOf: resumeDataURL)
+        sourceURL = URL(string: "https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf")
+        targetFilename = "Qwen3-4B-Q4_K_M.gguf"
+        if resumeData != nil { state = "Paused — ready to resume" }
     }
 
     func start(url: URL, filename: String) {
@@ -82,6 +85,8 @@ final class ORCAModelDownloadManager: NSObject, ObservableObject, URLSessionDown
         guard !isActive, let sourceURL else { return }
         cancelledByUser = false
         errorMessage = ""
+        lastSampleDate = Date()
+        lastSampleBytes = downloadedBytes
         if let data = resumeData ?? (try? Data(contentsOf: resumeDataURL)) {
             state = "Resuming…"
             let resumedTask = session.downloadTask(withResumeData: data)
@@ -120,6 +125,7 @@ final class ORCAModelDownloadManager: NSObject, ObservableObject, URLSessionDown
         }
         isActive = false
         resumeData = nil
+        stagedFileURL = nil
         try? FileManager.default.removeItem(at: resumeDataURL)
     }
 
@@ -173,7 +179,8 @@ final class ORCAModelDownloadManager: NSObject, ObservableObject, URLSessionDown
             try FileManager.default.moveItem(at: location, to: destination)
             stagedFileURL = destination
             downloadedBytes = (try destination.resourceValues(forKeys: [.fileSizeKey])).fileSize.map(Int64.init) ?? downloadedBytes
-            if expectedBytes > 0 { fractionCompleted = 1 }
+            fractionCompleted = 1
+            self.task = nil
             state = "Download complete — checking GGUF file…"
             isActive = false
             onDownloadComplete?(destination)
@@ -186,7 +193,7 @@ final class ORCAModelDownloadManager: NSObject, ObservableObject, URLSessionDown
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
         guard let error else { return }
-        if cancelledByUser || pausingForResumeData { return }
+        if cancelledByUser || pausingForResumeData || state.contains("Pausing") || state.contains("Paused") { return }
         let nsError = error as NSError
         if let data = nsError.userInfo[NSURLSessionDownloadTaskResumeData] as? Data {
             resumeData = data
