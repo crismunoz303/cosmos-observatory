@@ -23,6 +23,7 @@ struct ORCARootView: View {
                 tasks.tag(2).tabItem { Label("Tasks", systemImage: "checklist") }
                 models.tag(3).tabItem { Label("Models", systemImage: "cpu") }
                 control.tag(4).tabItem { Label("Control", systemImage: "slider.horizontal.3") }
+                ORCAOperationsCenterView().tag(5).tabItem { Label("Evolve", systemImage: "arrow.trianglehead.2.clockwise.rotate.90") }
             }
             .tint(ORCAStyle.red)
         }
@@ -157,20 +158,7 @@ struct ORCARootView: View {
         }
     }
 
-    private var models: some View {
-        page("Model Manager", subtitle: "Model inventory and runtime readiness") {
-            panel {
-                Label("No local model installed", systemImage: "shippingbox").font(.headline)
-                Text("Model discovery, import, format inspection, storage estimates, benchmarking and runtime installation are not yet implemented.")
-                    .font(.subheadline).foregroundStyle(ORCAStyle.muted)
-            }
-            panel {
-                Text("Execution policy").font(.headline)
-                Text("One active local inference model at a time. Downloads, installs, replacements and removals require explicit approval.")
-                    .font(.subheadline).foregroundStyle(ORCAStyle.muted)
-            }
-        }
-    }
+    private var models: some View { ORCAModelCenterView() }
 
     private var control: some View {
         page("Control Center", subtitle: "Live device inspection, memory and diagnostics") {
