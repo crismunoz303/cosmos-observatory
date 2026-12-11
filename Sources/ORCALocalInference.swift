@@ -2,6 +2,15 @@ import Foundation
 import SwiftUI
 import LlamaSwift
 
+private enum ORCALocalRuntimePreferences {
+    static let rememberedModelPath = "orca.local.rememberedModelPath"
+}
+
+struct ORCALocalChatMessage: Sendable {
+    let role: String
+    let content: String
+}
+
 enum ORCALocalRuntimeError: LocalizedError {
     case alreadyLoaded, notLoaded, modelLoadFailed, contextCreateFailed
     case promptTooLong, tokenizationFailed, decodeFailed, emptyOutput
@@ -38,7 +47,7 @@ private final class ORCALlamaEngine: @unchecked Sendable {
                 }
                 var params = llama_context_default_params()
                 params.n_ctx = 2048
-                params.n_batch = 256
+                params.n_batch = 512
                 guard let created = llama_init_from_model(loaded, params) else {
                     llama_model_free(loaded)
                     continuation.resume(throwing: ORCALocalRuntimeError.contextCreateFailed); return
@@ -62,7 +71,7 @@ private final class ORCALlamaEngine: @unchecked Sendable {
         }
     }
 
-    func generate(_ prompt: String, limit: Int) async throws -> String {
+    func generate(_ chatPrompt: String, limit: Int) async throws -> String {
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<String, Error>) in
             queue.async {
                 guard let model = self.model, let context = self.context else {
@@ -73,8 +82,8 @@ private final class ORCALlamaEngine: @unchecked Sendable {
                 // the latest user message only, so stale KV state must not leak across turns.
                 llama_memory_clear(llama_get_memory(context), true)
 
-                // Qwen3 uses ChatML. Do not feed a bare user string to an instruct model.
-                let chatPrompt = "<|im_start|>user\\n\\(prompt)<|im_end|>\\n<|im_start|>assistant\\n"
+                // The caller supplies a complete ChatML conversation. Qwen3's
+                // non-thinking assistant prefix is added before tokenization.
                 let vocab = llama_model_get_vocab(model)
                 var tokens = [llama_token](repeating: 0, count: max(chatPrompt.utf8.count + 16, 64))
                 let tokenCount = chatPrompt.withCString {
@@ -85,11 +94,11 @@ private final class ORCALlamaEngine: @unchecked Sendable {
                 }
                 let input = Array(tokens.prefix(Int(tokenCount)))
                 let outputLimit = max(1, min(limit, 256))
-                guard input.count <= 256, input.count + outputLimit < 2048 else {
+                guard input.count <= 512, input.count + outputLimit < 2048 else {
                     continuation.resume(throwing: ORCALocalRuntimeError.promptTooLong); return
                 }
 
-                var batch = llama_batch_init(256, 0, 1)
+                var batch = llama_batch_init(512, 0, 1)
                 defer { llama_batch_free(batch) }
                 batch.n_tokens = Int32(input.count)
                 for index in input.indices {
@@ -148,6 +157,11 @@ private final class ORCALlamaEngine: @unchecked Sendable {
                 let output = String(decoding: bytes, as: UTF8.self)
                     .replacingOccurrences(of: "<|im_end|>", with: "")
                     .replacingOccurrences(of: "<|im_start|>assistant", with: "")
+                    .replacingOccurrences(of: "<|im_start|>user", with: "")
+                    .replacingOccurrences(of: "<|im_start|>system", with: "")
+                    .replacingOccurrences(of: "<|endoftext|>", with: "")
+                    .replacingOccurrences(of: "<think>", with: "")
+                    .replacingOccurrences(of: "</think>", with: "")
                     .trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !output.isEmpty else {
                     continuation.resume(throwing: ORCALocalRuntimeError.emptyOutput); return
@@ -165,6 +179,7 @@ final class ORCALocalInference: ObservableObject {
     @Published private(set) var loadedModelName: String?
     @Published private(set) var status = "Runtime connected; no model loaded."
     private let engine = ORCALlamaEngine()
+    private var isRestoring = false
     private init() {}
 
     func loadModel(at url: URL) async throws {
@@ -174,7 +189,8 @@ final class ORCALocalInference: ObservableObject {
             try await engine.load(url.path)
             isLoaded = true
             loadedModelName = url.deletingPathExtension().lastPathComponent
-            status = "Model loaded. Run the prompt test to verify generation."
+            UserDefaults.standard.set(url.path, forKey: ORCALocalRuntimePreferences.rememberedModelPath)
+            status = "Model loaded and retained in the active runtime."
         } catch {
             status = "Load failed: \(error.localizedDescription)"
             throw error
@@ -185,14 +201,51 @@ final class ORCALocalInference: ObservableObject {
         await engine.unload()
         isLoaded = false
         loadedModelName = nil
-        status = "Model unloaded."
+        UserDefaults.standard.removeObject(forKey: ORCALocalRuntimePreferences.rememberedModelPath)
+        status = "Model unloaded by request."
+    }
+
+    func restoreLastModelIfAvailable() async {
+        guard !isLoaded, !isRestoring else { return }
+        guard let path = UserDefaults.standard.string(forKey: ORCALocalRuntimePreferences.rememberedModelPath),
+              !path.isEmpty else { return }
+        guard FileManager.default.fileExists(atPath: path) else {
+            status = "Previously selected model is unavailable. Re-import it or load it from Files."
+            UserDefaults.standard.removeObject(forKey: ORCALocalRuntimePreferences.rememberedModelPath)
+            return
+        }
+
+        isRestoring = true
+        defer { isRestoring = false }
+        status = "Restoring previously selected model…"
+        do {
+            try await loadModel(at: URL(fileURLWithPath: path))
+            status = "Previous model restored and ready."
+        } catch {
+            status = "Automatic restoration failed: \(error.localizedDescription)"
+        }
     }
 
     func generate(_ prompt: String, maxTokens: Int = 128) async throws -> String {
+        try await generate(messages: [ORCALocalChatMessage(role: "user", content: prompt)],
+                           maxTokens: maxTokens)
+    }
+
+    func generate(messages: [ORCALocalChatMessage], maxTokens: Int = 128) async throws -> String {
         guard isLoaded else { throw ORCALocalRuntimeError.notLoaded }
         status = "Generating locally…"
+
+        let systemPrompt = "You are ORCA, a precise, helpful personal intelligence assistant. Answer the user's latest message directly. Do not reveal private reasoning. If uncertain, say so."
+        var chatPrompt = "<|im_start|>system\n\(systemPrompt)<|im_end|>\n"
+        for message in messages.suffix(10) {
+            let role = message.role == "assistant" ? "assistant" : "user"
+            chatPrompt += "<|im_start|>\(role)\n\(message.content)<|im_end|>\n"
+        }
+        // Qwen3 supports this empty think block as a non-thinking mode prefix.
+        chatPrompt += "<|im_start|>assistant\n<think>\n</think>\n"
+
         do {
-            let text = try await engine.generate(prompt, limit: maxTokens)
+            let text = try await engine.generate(chatPrompt, limit: maxTokens)
             status = "Local generation completed."
             return text
         } catch {

@@ -149,18 +149,44 @@ enum ORCACloudClient {
 @MainActor
 extension ORCAState {
     func sendToORCA(_ text: String) async {
+        let requestMode = mode
         conversation.append(ORCAConversationMessage(text: text, isUser: true))
-        if (mode == .offline || mode == .hybrid) && ORCALocalInference.shared.isLoaded {
+
+        if (requestMode == .offline || requestMode == .hybrid) && ORCALocalInference.shared.isLoaded {
+            let localHistory = conversation.suffix(10).compactMap { item -> ORCALocalChatMessage? in
+                if item.isUser {
+                    return ORCALocalChatMessage(role: "user", content: item.text)
+                }
+                if item.text.hasPrefix("📱 LOCAL • ") {
+                    return ORCALocalChatMessage(role: "assistant",
+                                                content: String(item.text.dropFirst("📱 LOCAL • ".count)))
+                }
+                if item.text.hasPrefix("☁ CLOUD • ") {
+                    return ORCALocalChatMessage(role: "assistant",
+                                                content: String(item.text.dropFirst("☁ CLOUD • ".count)))
+                }
+                return nil
+            }
             do {
-                let answer = try await ORCALocalInference.shared.generate(text)
+                let answer = try await ORCALocalInference.shared.generate(messages: localHistory)
                 conversation.append(ORCAConversationMessage(text: "📱 LOCAL • \(answer)", isUser: false))
             } catch {
                 conversation.append(ORCAConversationMessage(text: "LOCAL ERROR • \(error.localizedDescription) No cloud fallback was attempted.", isUser: false))
             }
             return
         }
-        if mode == .offline {
-            conversation.append(ORCAConversationMessage(text: "LOCAL ROUTE • No local inference model is loaded. This request stayed on-device; no network provider was contacted.", isUser: false))
+
+        // Offline is a hard network boundary, even when cloud credentials are saved.
+        if requestMode == .offline {
+            conversation.append(ORCAConversationMessage(
+                text: "OFFLINE • No local model is loaded. This message was not sent to any network provider.",
+                isUser: false
+            ))
+            return
+        }
+
+        guard requestMode == .online || requestMode == .hybrid else {
+            conversation.append(ORCAConversationMessage(text: "ROUTING ERROR • No provider was contacted.", isUser: false))
             return
         }
 
@@ -183,6 +209,10 @@ extension ORCAState {
             role: "system",
             content: "You are ORCA, a rigorous personal intelligence system. Prioritize correctness over confidence, distinguish evidence from inference, state uncertainty, challenge flawed assumptions constructively, and never invent actions or capabilities. Give useful, direct answers."
         )
+        conversation.append(ORCAConversationMessage(
+            text: "☁ CLOUD ROUTE • Sending this message and recent conversation context to the configured provider.",
+            isUser: false
+        ))
         do {
             let answer = try await ORCACloudClient.complete(
                 endpoint: endpoint, model: model, apiKey: key, messages: [system] + recent
