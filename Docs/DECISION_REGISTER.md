@@ -46,3 +46,13 @@ No open item authorizes reducing the confirmed project scope.
 - Consent: Every search query requires an explicit per-query approval. Only the approved query is transmitted; chat history, memory, files, and images are excluded. Offline mode blocks search.
 - Search evidence is displayed with source titles, URLs, snippets, and publication dates when returned. A local model may synthesize the supplied evidence; no cloud LLM fallback is automatic.
 - Provider abstraction/replacement remains required. Search availability or monthly limits must never restrict local model use.
+
+
+## 2026-12-11 — Mandatory first-release visual understanding
+- Decision: ORCA must let the user attach an image directly in chat, capture one with Camera, or select one from Photos/Files.
+- Decision: ORCA must genuinely interpret the image and support follow-up questions with that image retained in the conversation. A text-only model, OCR-only result, or generic image classifier must not be represented as full visual understanding.
+- Decision: Offline image understanding must use a compatible on-device vision model/runtime or a clearly disclosed native capability for the specific task. Cloud multimodal vision is allowed only after explicit approval for the specific image and destination.
+- Privacy: no background Photos scanning, silent upload, hidden cloud fallback, or transmission of image-derived text without permission. Offline mode is a hard on-device boundary.
+- Supported acceptance set: ordinary photographs, screenshots, diagrams, charts, code screenshots, scanned/document pages, and astrophotography. The user can ask follow-up questions without reattaching the image.
+- Preservation: image analysis works on safe working copies; original user files, especially astrophotography captures, remain unchanged.
+- Release gate: this capability is not complete until end-to-end image selection, actual vision inference, follow-up context, Offline isolation, and per-image cloud approval are tested on iPhone 16 Pro.
