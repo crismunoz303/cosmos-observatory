@@ -20,7 +20,7 @@ The full blueprint includes:
 - Six model-independent memory layers: conversational, personal, project, knowledge library, operational, and learned.
 - Security, Face ID/passcode lock, encrypted memory, credential vault, permissions, audit history, emergency lockdown, and backups.
 - Files, Camera, Calendar, Reminders, Share Sheet, and Notifications; no unrestricted device scan or background Photos scan.
-- Vision and document understanding, local vision models where compatible, native OCR/PDF processing, and preservation of astrophotography originals.
+- **Mandatory first-release image input and visual understanding:** users can attach an image in chat, take a Camera image, or select an image from Photos/Files; ORCA must actually interpret the visual content, support follow-up questions with the image retained in conversation context, and clearly disclose unsupported formats or unavailable vision capability. Use a genuinely image-capable local model/runtime for Offline mode and compatible multimodal cloud processing only after explicit per-request approval. Native Vision OCR/classification and PDFKit are complementary tools, not substitutes for general visual reasoning. Never claim to see an image that was not successfully provided or analyzed. No image or extracted content may leave the device without explicit permission. Preserve original astrophotography pixels; analysis must not modify source images.
 - Explicitly activated voice, speech recognition/synthesis, interruptible conversations, and a consistent ORCA identity.
 - Resource management, task tracking, diagnostics, self-repair, and the Developer & Diagnostics Center.
 - Dark Red Chrome visual identity and an original ORCA eye.
@@ -31,3 +31,17 @@ The project is governed by four records: this Master Blueprint, Decision Registe
 
 ## Current implementation note
 The original blueprint's section 23 described a pre-implementation state. It is historical and superseded by the repository and build facts in TECHNICAL_HANDOFF.md. This does not imply the complete specification has been implemented.
+
+
+## Mandatory first-release acceptance: image input and visual understanding
+
+This is required functionality, not a future placeholder.
+
+1. **Bring an image into chat:** attach from the Photos picker or Files picker, or capture with the Camera. The user must see a preview and be able to remove/replace the attachment before sending.
+2. **Actually interpret it:** ORCA must pass image content to a verified image-capable model/runtime or an explicitly approved multimodal cloud endpoint. OCR, metadata extraction, or generic image labels alone do not satisfy general image-understanding acceptance.
+3. **Ask about it conversationally:** after submission, the image remains associated with that conversation turn so the user can ask follow-up questions without reattaching it. Persist image references safely and handle unavailable/deleted source files honestly.
+4. **Supported content:** photographs, screenshots, diagrams, charts, code screenshots, scanned pages, and astrophotography images. PDF/document page rendering and OCR complement, but do not replace, image understanding.
+5. **Honesty and evidence:** capability inspection must distinguish image selection, native OCR, local vision inference, and cloud vision inference. Each is independently reported as Verified, Supported, Limited, Unsupported, or Unknown with evidence. A text-only model must never claim to have viewed an image.
+6. **Privacy boundary:** Offline mode is strictly on-device. Online/Hybrid cloud vision requires explicit, visible approval identifying the image and destination before transmission. No silent upload, background Photos scan, or hidden fallback.
+7. **Resource handling:** resize/prepare working copies without modifying originals; manage memory, thermal state, and cancellation. Keep the user's original astrophotography files untouched.
+8. **Release gate:** first release cannot be marked complete until a real image is attached on iPhone 16 Pro, interpreted by the selected vision route, followed by a grounded follow-up question, and privacy/offline behavior is tested.
