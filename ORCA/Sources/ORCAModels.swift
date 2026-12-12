@@ -214,9 +214,9 @@ enum ORCACapabilityInspector {
                 status: .unknown
             ),
             CapabilityItem(
-                name: "Vision model inference",
-                detail: "No compatible vision model is installed or tested.",
-                evidence: "No image-capable model/runtime test has been performed.",
+                name: "Image input and visual understanding",
+                detail: "Not implemented in this build: no chat image picker, Camera/Photos/Files attachment flow, or verified image-capable inference path. OCR/classification alone would not establish general visual understanding.",
+                evidence: "Source inspection: current conversation UI accepts text only; no end-to-end image attachment or vision model test exists.",
                 status: .unknown
             ),
             CapabilityItem(
