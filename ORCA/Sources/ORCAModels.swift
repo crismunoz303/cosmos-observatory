@@ -220,6 +220,12 @@ enum ORCACapabilityInspector {
                 status: .unknown
             ),
             CapabilityItem(
+                name: "Video input and temporal understanding",
+                detail: "Not implemented in this build: no chat video picker/recording flow, multi-frame temporal analysis, timestamped interpretation, or verified video-capable inference path. A poster frame alone is not video understanding.",
+                evidence: "Source inspection: no end-to-end video attachment or temporal video analysis test exists. Audio interpretation is also unverified and reported separately.",
+                status: .unknown
+            ),
+            CapabilityItem(
                 name: "Voice pipeline",
                 detail: "Speech recognition and speech synthesis are not connected in this build.",
                 evidence: "No end-to-end voice test has been performed.",
