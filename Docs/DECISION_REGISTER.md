@@ -56,3 +56,13 @@ No open item authorizes reducing the confirmed project scope.
 - Supported acceptance set: ordinary photographs, screenshots, diagrams, charts, code screenshots, scanned/document pages, and astrophotography. The user can ask follow-up questions without reattaching the image.
 - Preservation: image analysis works on safe working copies; original user files, especially astrophotography captures, remain unchanged.
 - Release gate: this capability is not complete until end-to-end image selection, actual vision inference, follow-up context, Offline isolation, and per-image cloud approval are tested on iPhone 16 Pro.
+
+
+## 2026-12-11 — Mandatory first-release video understanding
+- Decision: ORCA must accept video clips from Photos and Files and recordings captured with Camera, directly in chat, with preview and removal before sending.
+- Decision: ORCA must interpret temporal content across a sequence of frames, including actions/events, changes, ordering, and timestamps where supported. A single poster frame or isolated image caption is not video understanding.
+- Decision: the system must disclose frame sampling, duration/size limits, and analysis limitations. It must support follow-up questions about the submitted clip.
+- Audio in video is a separate optional capability. ORCA must not claim to hear/transcribe it unless an audio-capable pipeline actually processed it.
+- Privacy: Offline video analysis is on-device only. Cloud transmission of the clip or extracted frames/audio requires explicit per-clip approval. No silent upload, background Photos scanning, or hidden fallback.
+- Preservation and resources: use temporary working copies, support cancellation, manage thermal/memory pressure, and never modify the original video.
+- Release gate: test real video selection/recording, temporal analysis, timestamped/follow-up answers, Offline isolation, and per-clip cloud approval on iPhone 16 Pro.
