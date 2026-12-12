@@ -45,3 +45,16 @@ This is required functionality, not a future placeholder.
 6. **Privacy boundary:** Offline mode is strictly on-device. Online/Hybrid cloud vision requires explicit, visible approval identifying the image and destination before transmission. No silent upload, background Photos scan, or hidden fallback.
 7. **Resource handling:** resize/prepare working copies without modifying originals; manage memory, thermal state, and cancellation. Keep the user's original astrophotography files untouched.
 8. **Release gate:** first release cannot be marked complete until a real image is attached on iPhone 16 Pro, interpreted by the selected vision route, followed by a grounded follow-up question, and privacy/offline behavior is tested.
+
+
+## Mandatory first-release video input and temporal understanding
+
+Video support is also required in the first release. It is not satisfied by accepting a video filename or displaying a poster frame.
+
+1. **Bring video into chat:** select a video from Photos or Files, or record one with Camera. Show a preview, duration, and file details; allow cancel/removal before sending.
+2. **Understand the clip over time:** ORCA must analyze the sequence of visual content, not just one thumbnail. It should identify relevant events, actions, changes, ordering, and timestamps where supported, and answer follow-up questions about what happens in the clip.
+3. **Frame strategy:** use a documented, resource-aware frame sampling or video-capable model pipeline. Preserve temporal ordering and timestamps; disclose sampling limits and do not imply every frame was examined when only samples were analyzed.
+4. **Audio is a separate capability:** if the clip contains audio, audio transcription/understanding is optional and must be explicitly disclosed. Do not claim to hear or transcribe audio unless an audio-capable path actually processed it. Cloud transmission of video or its extracted frames/audio requires explicit approval identifying the data and destination.
+5. **Privacy and modes:** Offline mode must keep video/frame/audio analysis on-device. Online/Hybrid must not upload a clip or extracted media without explicit per-clip approval. No background Photos scanning or hidden cloud fallback.
+6. **Resource and preservation:** support cancellation, duration/size limits with clear explanations, thermal/memory-aware processing, and temporary working copies. Never modify the original video.
+7. **Release gate:** first release is not complete until a real video is selected/recorded on iPhone 16 Pro, temporal content is analyzed, a timestamped/follow-up question is answered accurately, and Offline/cloud-consent behavior is verified.
